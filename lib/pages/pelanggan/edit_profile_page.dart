@@ -116,124 +116,279 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
   }
 
+  InputDecoration _fieldDecoration(String label, IconData icon) {
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
+    return InputDecoration(
+      labelText: label,
+      prefixIcon: Icon(icon, color: AppColors.textSecondary),
+      filled: true,
+      fillColor: AppColors.surface,
+      contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
+      border: border(Colors.transparent, 0),
+      enabledBorder: border(AppColors.border, 1),
+      focusedBorder: border(AppColors.primary, 1.6),
+      errorBorder: border(AppColors.error, 1),
+      focusedErrorBorder: border(AppColors.error, 1.6),
+    );
+  }
+
+  // Kepala halaman: putih bersih, tombol kembali di kiri, judul di tengah.
+  Widget _buildHeader() {
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: 60,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(
+                left: 8,
+                child: IconButton(
+                  tooltip: 'Kembali',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              const Text(
+                'Edit Profil',
+                style: TextStyle(
+                  fontFamily: AppTextStyles.fontFamily,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: const Text('Edit Profil')),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-          children: [
-            Center(
-              child: Column(children: [
-                CircleAvatar(
-                  radius: 48,
-                  backgroundColor: AppColors.primary.withValues(alpha: 0.10),
-                  backgroundImage: _selectedPhoto != null
-                      ? FileImage(File(_selectedPhoto!.path))
-                      : (widget.user.fotoProfil != null && widget.user.fotoProfil!.isNotEmpty
-                          ? NetworkImage(Uri.parse(widget.user.fotoProfil!).hasScheme
-                              ? widget.user.fotoProfil!
-                              : Uri.parse('${Uri.parse(ApiConfig.baseUrl).origin}${widget.user.fotoProfil}').toString())
-                          : null) as ImageProvider?,
-                  child: _selectedPhoto == null && (widget.user.fotoProfil == null || widget.user.fotoProfil!.isEmpty)
-                      ? const Icon(Icons.person_outline, size: 48, color: AppColors.primary)
-                      : null,
-                ),
-                TextButton.icon(
-                  onPressed: _isSaving ? null : _choosePhoto,
-                  icon: const Icon(Icons.photo_camera_outlined),
-                  label: const Text('Pilih foto profil'),
-                ),
-              ]),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(),
+          Expanded(
+            child: Form(
+              key: _formKey,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
                 children: [
-                  const Text('Informasi Pribadi', style: AppTextStyles.headingSmall),
-                  const SizedBox(height: 6),
-                  Text('Pastikan data kontak kamu selalu aktif agar mudah dihubungi.', style: AppTextStyles.bodySmall),
+                  Center(
+                    child: Column(children: [
+                      GestureDetector(
+                        onTap: _isSaving ? null : _choosePhoto,
+                        child: Stack(
+                          children: [
+                            Container(
+                              width: 108,
+                              height: 108,
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: AppColors.border),
+                                boxShadow: AppColors.softShadow,
+                              ),
+                              child: Container(
+                                padding: const EdgeInsets.all(3),
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: CircleAvatar(
+                                  backgroundColor: AppColors.secondarySoft,
+                                  backgroundImage: _selectedPhoto != null
+                                      ? FileImage(File(_selectedPhoto!.path))
+                                      : (widget.user.fotoProfil != null && widget.user.fotoProfil!.isNotEmpty
+                                          ? NetworkImage(Uri.parse(widget.user.fotoProfil!).hasScheme
+                                              ? widget.user.fotoProfil!
+                                              : Uri.parse('${Uri.parse(ApiConfig.baseUrl).origin}${widget.user.fotoProfil}').toString())
+                                          : null) as ImageProvider?,
+                                  child: _selectedPhoto == null && (widget.user.fotoProfil == null || widget.user.fotoProfil!.isEmpty)
+                                      ? const Icon(Icons.person_rounded, size: 52, color: AppColors.secondary)
+                                      : null,
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              right: 2,
+                              bottom: 2,
+                              child: Container(
+                                width: 32,
+                                height: 32,
+                                decoration: BoxDecoration(
+                                  color: AppColors.primary,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 3,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.photo_camera_rounded,
+                                  size: 15,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      TextButton.icon(
+                        onPressed: _isSaving ? null : _choosePhoto,
+                        icon: const Icon(Icons.photo_camera_outlined),
+                        label: const Text('Pilih foto profil'),
+                      ),
+                    ]),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: AppColors.secondarySoft,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          width: 38,
+                          height: 38,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.badge_outlined,
+                            color: AppColors.secondary,
+                            size: 21,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Informasi Pribadi',
+                                style: TextStyle(
+                                  fontFamily: AppTextStyles.fontFamily,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Pastikan data kontak kamu selalu aktif agar mudah dihubungi.',
+                                style: AppTextStyles.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  TextFormField(
+                    controller: _namaController,
+                    textInputAction: TextInputAction.next,
+                    decoration: _fieldDecoration(
+                      'Nama lengkap',
+                      Icons.person_outline,
+                    ),
+                    validator: (value) {
+                      if (value == null || value.trim().isEmpty) {
+                        return 'Nama wajib diisi.';
+                      }
+                      if (value.trim().length > 100) return 'Nama maksimal 100 karakter.';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _emailController,
+                    keyboardType: TextInputType.emailAddress,
+                    textInputAction: TextInputAction.next,
+                    decoration: _fieldDecoration(
+                      'Email',
+                      Icons.email_outlined,
+                    ),
+                    validator: (value) {
+                      final email = value?.trim() ?? '';
+                      if (email.isEmpty) return 'Email wajib diisi.';
+                      if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
+                        return 'Format email tidak valid.';
+                      }
+                      if (email.length > 150) return 'Email maksimal 150 karakter.';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _teleponController,
+                    keyboardType: TextInputType.phone,
+                    textInputAction: TextInputAction.done,
+                    decoration: _fieldDecoration(
+                      'Nomor telepon',
+                      Icons.phone_outlined,
+                    ),
+                    validator: (value) {
+                      final phone = value?.trim() ?? '';
+                      if (phone.isEmpty) return 'Nomor telepon wajib diisi.';
+                      if (phone.length > 20) return 'Nomor telepon maksimal 20 karakter.';
+                      return null;
+                    },
+                    onFieldSubmitted: (_) => _saveProfile(),
+                  ),
+                  const SizedBox(height: 26),
+                  SizedBox(
+                    height: 54,
+                    child: ElevatedButton(
+                      onPressed: _isSaving ? null : _saveProfile,
+                      child: _isSaving
+                          ? const SizedBox(
+                              height: 22,
+                              width: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Simpan Perubahan',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 18),
-            TextFormField(
-              controller: _namaController,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Nama lengkap',
-                prefixIcon: Icon(Icons.person_outline),
-              ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Nama wajib diisi.';
-                }
-                if (value.trim().length > 100) return 'Nama maksimal 100 karakter.';
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _emailController,
-              keyboardType: TextInputType.emailAddress,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Email',
-                prefixIcon: Icon(Icons.email_outlined),
-              ),
-              validator: (value) {
-                final email = value?.trim() ?? '';
-                if (email.isEmpty) return 'Email wajib diisi.';
-                if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(email)) {
-                  return 'Format email tidak valid.';
-                }
-                if (email.length > 150) return 'Email maksimal 150 karakter.';
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _teleponController,
-              keyboardType: TextInputType.phone,
-              textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                labelText: 'Nomor telepon',
-                prefixIcon: Icon(Icons.phone_outlined),
-              ),
-              validator: (value) {
-                final phone = value?.trim() ?? '';
-                if (phone.isEmpty) return 'Nomor telepon wajib diisi.';
-                if (phone.length > 20) return 'Nomor telepon maksimal 20 karakter.';
-                return null;
-              },
-              onFieldSubmitted: (_) => _saveProfile(),
-            ),
-            const SizedBox(height: 24),
-            SizedBox(
-              height: 50,
-              child: ElevatedButton(
-                onPressed: _isSaving ? null : _saveProfile,
-                child: _isSaving
-                    ? const SizedBox(
-                        height: 22,
-                        width: 22,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Simpan Perubahan'),
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
