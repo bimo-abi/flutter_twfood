@@ -5,7 +5,7 @@ import '../../theme/app_text_styles.dart';
 
 import '../../models/recipe.dart';
 import '../../services/recipe_service.dart';
-import '../../utils/product_image_url.dart';
+import '../../utils/recipe_image_url.dart';
 import 'recipe_detail_page.dart';
 
 class RecipePage extends StatefulWidget {
@@ -47,47 +47,42 @@ class _RecipePageState extends State<RecipePage> {
     );
   }
 
-  // Kepala halaman: gelombang peach berisi judul (sama seperti halaman Produk).
+  // Kepala halaman: latar peach lembut yang memudar ke warna halaman.
   Widget _buildHeader() {
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: ClipPath(
-            clipper: _HeaderWaveClipper(back: true),
-            child: const ColoredBox(color: AppColors.secondarySoft),
-          ),
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFE6BF), AppColors.background],
         ),
-        ClipPath(
-          clipper: _HeaderWaveClipper(),
-          child: Container(
-            width: double.infinity,
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [Color(0xFFFFD79A), Color(0xFFFFE9C9)],
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 5,
+                height: 46,
+                decoration: BoxDecoration(
+                  gradient: AppColors.bannerGradient,
+                  borderRadius: BorderRadius.circular(4),
+                ),
               ),
-            ),
-            child: SafeArea(
-              bottom: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 44),
+              const SizedBox(width: 12),
+              const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  children: const [
-                    Text(
-                      'Resep\nTWFOOD',
-                      style: TextStyle(
-                        fontFamily: AppTextStyles.fontFamily,
-                        color: AppColors.textPrimary,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        height: 1.15,
-                      ),
-                    ),
-                    SizedBox(height: 6),
+                  children: [
+                    _GradientTitle('Resep TWFOOD'),
+                    SizedBox(height: 4),
                     Text(
                       'Ide masakan dari produk pilihan kami.',
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontFamily: AppTextStyles.fontFamily,
                         color: AppColors.textSecondary,
@@ -98,10 +93,24 @@ class _RecipePageState extends State<RecipePage> {
                   ],
                 ),
               ),
-            ),
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  boxShadow: AppColors.softShadow,
+                ),
+                child: const Icon(
+                  Icons.menu_book_rounded,
+                  color: AppColors.primary,
+                  size: 23,
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 
@@ -361,7 +370,7 @@ class _RecipePageState extends State<RecipePage> {
     }
 
     return Image.network(
-      ProductImageUrl.resolve(foto),
+      RecipeImageUrl.resolve(foto),
       fit: BoxFit.cover,
       // Di Chrome (web), foto dari server lain bisa gagal karena aturan CORS.
       webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
@@ -410,30 +419,27 @@ class _RecipePageState extends State<RecipePage> {
   }
 }
 
-// Bentuk gelombang lembut untuk bagian bawah header.
-class _HeaderWaveClipper extends CustomClipper<Path> {
-  final bool back;
+// Judul berwarna gradasi merah-oranye (sama seperti tulisan TWFOOD di Home).
+class _GradientTitle extends StatelessWidget {
+  final String text;
 
-  _HeaderWaveClipper({this.back = false});
+  const _GradientTitle(this.text);
 
   @override
-  Path getClip(Size size) {
-    final w = size.width;
-    final h = size.height;
-    final path = Path()..lineTo(0, h - (back ? 14 : 30));
-    if (back) {
-      path.quadraticBezierTo(w * 0.30, h + 6, w * 0.62, h - 14);
-      path.quadraticBezierTo(w * 0.85, h - 30, w, h - 6);
-    } else {
-      path.quadraticBezierTo(w * 0.25, h + 6, w * 0.52, h - 16);
-      path.quadraticBezierTo(w * 0.80, h - 38, w, h - 14);
-    }
-    path
-      ..lineTo(w, 0)
-      ..close();
-    return path;
+  Widget build(BuildContext context) {
+    return ShaderMask(
+      blendMode: BlendMode.srcIn,
+      shaderCallback: (rect) => AppColors.bannerGradient.createShader(rect),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontFamily: AppTextStyles.fontFamily,
+          color: Colors.white,
+          fontSize: 26,
+          fontWeight: FontWeight.w800,
+          height: 1.1,
+        ),
+      ),
+    );
   }
-
-  @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }

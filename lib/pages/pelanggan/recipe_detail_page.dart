@@ -5,7 +5,7 @@ import '../../theme/app_text_styles.dart';
 
 import '../../models/recipe.dart';
 import '../../services/recipe_service.dart';
-import '../../utils/product_image_url.dart';
+import '../../utils/recipe_image_url.dart';
 
 class RecipeDetailPage extends StatefulWidget {
   final int recipeId;
@@ -358,7 +358,7 @@ class _RecipeDetailPageState extends State<RecipeDetailPage> {
     }
 
     return Image.network(
-      ProductImageUrl.resolve(foto),
+      RecipeImageUrl.resolve(foto),
       fit: BoxFit.cover,
       // Di Chrome (web), foto dari server lain bisa gagal karena aturan CORS.
       webHtmlElementStrategy: WebHtmlElementStrategy.prefer,

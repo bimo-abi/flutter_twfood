@@ -82,77 +82,86 @@ class _CartPageState extends State<CartPage> {
     );
   }
 
-  // Kepala halaman: judul besar yang jelas, tanpa blok warna.
+  // Kepala halaman: latar peach lembut yang memudar ke warna halaman.
   Widget _buildHeader(int itemCount) {
-    return SafeArea(
-      bottom: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 14, 14, 4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Keranjang',
-                    style: TextStyle(
-                      fontFamily: AppTextStyles.fontFamily,
-                      color: AppColors.textPrimary,
-                      fontSize: 28,
-                      fontWeight: FontWeight.w800,
-                      height: 1.1,
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFFFFE6BF), AppColors.background],
+        ),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 14, 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Container(
+                width: 5,
+                height: 46,
+                decoration: BoxDecoration(
+                  gradient: AppColors.bannerGradient,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    ShaderMask(
+                      blendMode: BlendMode.srcIn,
+                      shaderCallback: (rect) =>
+                          AppColors.bannerGradient.createShader(rect),
+                      child: const Text(
+                        'Keranjang',
+                        style: TextStyle(
+                          fontFamily: AppTextStyles.fontFamily,
+                          color: Colors.white,
+                          fontSize: 26,
+                          fontWeight: FontWeight.w800,
+                          height: 1.1,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      itemCount == 0
+                          ? 'Belum ada produk pilihanmu.'
+                          : '$itemCount jenis produk siap dipesan',
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: AppTextStyles.fontFamily,
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (itemCount > 0)
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: AppColors.softShadow,
+                  ),
+                  child: IconButton(
+                    tooltip: 'Kosongkan keranjang',
+                    onPressed: _confirmClearCart,
+                    icon: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: AppColors.primary,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Row(
-                    children: [
-                      Container(
-                        width: 28,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.secondary,
-                          borderRadius: BorderRadius.circular(4),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: Text(
-                          itemCount == 0
-                              ? 'Belum ada produk pilihanmu.'
-                              : '$itemCount jenis produk siap dipesan',
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: AppTextStyles.fontFamily,
-                            color: AppColors.textSecondary,
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            if (itemCount > 0)
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: AppColors.border),
                 ),
-                child: IconButton(
-                  tooltip: 'Kosongkan keranjang',
-                  onPressed: _confirmClearCart,
-                  icon: const Icon(
-                    Icons.delete_outline_rounded,
-                    color: AppColors.primary,
-                  ),
-                ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -370,33 +379,11 @@ class _CartPageState extends State<CartPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text('Subtotal', style: AppTextStyles.bodyMedium),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  if (item.diskonItem > 0)
-                    Text(
-                      _rupiah(item.subtotal),
-                      style: AppTextStyles.bodySmall.copyWith(
-                        decoration: TextDecoration.lineThrough,
-                        color: AppColors.textSecondary,
-                      ),
-                    ),
-                  Text(
-                    _rupiah(item.subtotalSetelahDiskon),
-                    style: AppTextStyles.headingSmall.copyWith(
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  if (item.diskonItem > 0)
-                    Text(
-                      'Campaign ${item.variant.campaignAktif!.nilaiPersen}% • Hemat ${_rupiah(item.diskonItem)}',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.success,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                ],
+              Text(
+                _rupiah(item.subtotal),
+                style: AppTextStyles.headingSmall.copyWith(
+                  color: AppColors.primary,
+                ),
               ),
             ],
           ),
