@@ -302,41 +302,47 @@ class _CheckoutPageState extends State<CheckoutPage> {
   @override
   Widget build(BuildContext context) {
     final items = _checkoutItems;
+    final total = items.fold<int>(
+      0,
+      (sum, item) => sum + item.subtotalSetelahDiskon,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.background,
-        surfaceTintColor: Colors.transparent,
-        scrolledUnderElevation: 0,
-        title: const Text('Checkout'),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildHeader(),
+          Expanded(
+            child: items.isEmpty
+                ? const Center(child: Text('Keranjang masih kosong.'))
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                    children: [
+                      _buildOrderTypeCard(),
+                      const SizedBox(height: 14),
+                      _buildFulfillmentMethodCard(),
+                      const SizedBox(height: 14),
+                      _buildPaymentSelectionCard(),
+                      const SizedBox(height: 14),
+                      if (_fulfillmentMethod == _delivery)
+                        _buildDeliveryAddressCard()
+                      else
+                        _buildOutletSelectionCard(),
+                      const SizedBox(height: 14),
+                      _buildOrderSummary(items),
+                      const SizedBox(height: 14),
+                      _buildNoteField(),
+                      if (_fulfillmentMethod == _delivery) ...[
+                        const SizedBox(height: 14),
+                        _buildShippingInformation(),
+                      ],
+                      const SizedBox(height: 20),
+                    ],
+                  ),
+          ),
+        ],
       ),
-      body: items.isEmpty
-          ? const Center(child: Text('Keranjang masih kosong.'))
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
-              children: [
-                _buildOrderTypeCard(),
-                const SizedBox(height: 12),
-                _buildFulfillmentMethodCard(),
-                const SizedBox(height: 12),
-                _buildPaymentSelectionCard(),
-                const SizedBox(height: 12),
-                if (_fulfillmentMethod == _delivery)
-                  _buildDeliveryAddressCard()
-                else
-                  _buildOutletSelectionCard(),
-                const SizedBox(height: 12),
-                _buildOrderSummary(items),
-                const SizedBox(height: 12),
-                _buildNoteField(),
-                if (_fulfillmentMethod == _delivery) ...[
-                  const SizedBox(height: 12),
-                  _buildShippingInformation(),
-                ],
-                const SizedBox(height: 20),
-              ],
-            ),
       bottomNavigationBar: items.isEmpty
           ? null
           : Container(
@@ -352,21 +358,153 @@ class _CheckoutPageState extends State<CheckoutPage> {
               ),
               child: SafeArea(
                 minimum: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                child: FilledButton(
-                  onPressed: _canSubmit ? _submitOrder : null,
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Total (estimasi)',
+                          style: TextStyle(
+                            fontFamily: AppTextStyles.fontFamily,
+                            fontSize: 13,
+                            color: AppColors.textSecondary,
                           ),
-                        )
-                      : const Text('Buat Pesanan Sekarang'),
+                        ),
+                        Text(
+                          _rupiah(total),
+                          style: const TextStyle(
+                            fontFamily: AppTextStyles.fontFamily,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: FilledButton(
+                        onPressed: _canSubmit ? _submitOrder : null,
+                        child: _isSubmitting
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : const Text('Buat Pesanan Sekarang'),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
+    );
+  }
+
+  // Kepala halaman: putih bersih, tombol kembali di kiri, judul di tengah.
+  Widget _buildHeader() {
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        border: Border(bottom: BorderSide(color: AppColors.border)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: 60,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Positioned(
+                left: 8,
+                child: IconButton(
+                  tooltip: 'Kembali',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              const Text(
+                'Checkout',
+                style: TextStyle(
+                  fontFamily: AppTextStyles.fontFamily,
+                  fontSize: 19,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  // Judul kartu: ikon di kotak peach + teks tebal.
+  Widget _cardTitle(IconData icon, String title) {
+    return Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: AppColors.secondarySoft,
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Icon(icon, size: 20, color: AppColors.secondary),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontFamily: AppTextStyles.fontFamily,
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: AppColors.textPrimary,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Pilihan radio berbingkai; yang terpilih berlatar merah muda.
+  Widget _optionTile<T>({
+    required T value,
+    required T? groupValue,
+    required String title,
+    String? subtitle,
+  }) {
+    final selected = value == groupValue;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: RadioListTile<T>(
+        value: value,
+        activeColor: AppColors.primary,
+        selected: selected,
+        selectedTileColor: AppColors.primarySoft,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 8),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(
+            color: selected ? AppColors.primary : AppColors.border,
+          ),
+        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: subtitle == null ? null : Text(subtitle),
+      ),
     );
   }
 
@@ -378,27 +516,40 @@ class _CheckoutPageState extends State<CheckoutPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Jenis Pesanan',
-              style: AppTextStyles.headingSmall,
+            _cardTitle(Icons.assignment_outlined, 'Jenis Pesanan'),
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              decoration: BoxDecoration(
+                color: isPreOrder
+                    ? AppColors.accentSoft
+                    : AppColors.secondarySoft,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    isPreOrder
+                        ? Icons.event_available
+                        : Icons.inventory_2_outlined,
+                    size: 18,
+                    color: isPreOrder
+                        ? const Color(0xFFC98A00)
+                        : AppColors.secondary,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    isPreOrder ? 'Pre-order' : 'Reguler',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 8),
-            Row(
-              children: [
-                Icon(
-                  isPreOrder
-                      ? Icons.event_available
-                      : Icons.inventory_2_outlined,
-                  color: isPreOrder ? AppColors.accent : AppColors.secondary,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  isPreOrder ? 'Pre-order' : 'Reguler',
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-              ],
-            ),
-            const SizedBox(height: 4),
             Text(
               isPreOrder
                   ? 'Pesanan ini masuk ke pencatatan kebutuhan produksi dan tidak mengurangi stok reguler.'
@@ -445,24 +596,22 @@ class _CheckoutPageState extends State<CheckoutPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              _cardTitle(
+                Icons.local_shipping_outlined,
                 'Metode Pemenuhan Pesanan',
-                style: AppTextStyles.headingSmall,
               ),
-              const SizedBox(height: 8),
-              const RadioListTile<String>(
-                contentPadding: EdgeInsets.zero,
+              const SizedBox(height: 12),
+              _optionTile<String>(
                 value: _delivery,
-                title: Text('Pengiriman'),
-                subtitle: Text('Pesanan dikirim ke alamat pelanggan.'),
+                groupValue: _fulfillmentMethod,
+                title: 'Pengiriman',
+                subtitle: 'Pesanan dikirim ke alamat pelanggan.',
               ),
-              const RadioListTile<String>(
-                contentPadding: EdgeInsets.zero,
+              _optionTile<String>(
                 value: _pickup,
-                title: Text('Ambil di Outlet'),
-                subtitle: Text(
-                  'Pelanggan mengambil pesanan langsung di outlet.',
-                ),
+                groupValue: _fulfillmentMethod,
+                title: 'Ambil di Outlet',
+                subtitle: 'Pelanggan mengambil pesanan langsung di outlet.',
               ),
             ],
           ),
@@ -478,28 +627,26 @@ class _CheckoutPageState extends State<CheckoutPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Pembayaran',
-              style: AppTextStyles.headingSmall,
-            ),
-            const SizedBox(height: 8),
+            _cardTitle(Icons.payments_outlined, 'Pembayaran'),
+            const SizedBox(height: 10),
             const Text(
               'Pembayaran digital diproses melalui Midtrans. Nominal final '
               'ditentukan dan divalidasi oleh Laravel.',
-              style: TextStyle(color: AppColors.textSecondary),
+              style: AppTextStyles.bodySmall,
             ),
+            const SizedBox(height: 12),
             RadioGroup<String>(
               groupValue: _paymentType,
               onChanged: (value) {
                 if (value != null) setState(() => _paymentType = value);
               },
-              child: const Column(
+              child: Column(
                 children: [
-                  RadioListTile<String>(
-                    contentPadding: EdgeInsets.zero,
+                  _optionTile<String>(
                     value: 'penuh',
-                    title: Text('Bayar penuh'),
-                    subtitle: Text('Membayar seluruh tagihan produk.'),
+                    groupValue: _paymentType,
+                    title: 'Bayar penuh',
+                    subtitle: 'Membayar seluruh tagihan produk.',
                   ),
                 ],
               ),
@@ -523,14 +670,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
                   onChanged: (value) {
                     if (value != null) setState(() => _paymentType = value);
                   },
-                  child: const RadioListTile<String>(
-                    contentPadding: EdgeInsets.zero,
+                  child: _optionTile<String>(
                     value: 'dp',
-                    title: Text('DP 50%'),
-                    subtitle: Text(
-                      'Khusus Toko/Horeca terverifikasi. '
-                      'Tetap bergantung pada minimum nominal dan pengaturan DP mitra.',
-                    ),
+                    groupValue: _paymentType,
+                    title: 'DP 50%',
+                    subtitle:
+                        'Khusus Toko/Horeca terverifikasi. '
+                        'Tetap bergantung pada minimum nominal dan pengaturan DP mitra.',
                   ),
                 );
               },
@@ -566,10 +712,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
           children: [
             Row(
               children: [
-                const Expanded(
-                  child: Text(
+                Expanded(
+                  child: _cardTitle(
+                    Icons.location_on_outlined,
                     'Alamat Pengiriman',
-                    style: AppTextStyles.headingSmall,
                   ),
                 ),
                 TextButton(
@@ -578,16 +724,36 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 ),
               ],
             ),
+            const SizedBox(height: 10),
             if (address == null)
               const Text('Alamat wajib dipilih untuk metode pengiriman.')
-            else ...[
-              Text('${address.namaPenerima} • ${address.nomorTelepon}'),
-              const SizedBox(height: 4),
-              Text(
-                '${address.label}: ${address.alamatLengkap}, ${address.kota}, '
-                '${address.provinsi} ${address.kodePos}',
+            else
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.background,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${address.namaPenerima} • ${address.nomorTelepon}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${address.label}: ${address.alamatLengkap}, ${address.kota}, '
+                      '${address.provinsi} ${address.kodePos}',
+                      style: AppTextStyles.bodySmall,
+                    ),
+                  ],
+                ),
               ),
-            ],
           ],
         ),
       ),
@@ -655,27 +821,25 @@ class _CheckoutPageState extends State<CheckoutPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  _cardTitle(
+                    Icons.storefront_outlined,
                     'Pilih Outlet Pengambilan',
-                    style: AppTextStyles.headingSmall,
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
                   ...outlets.map(
                     (outlet) => Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        RadioListTile<int>(
-                          contentPadding: EdgeInsets.zero,
+                        _optionTile<int>(
                           value: outlet.idOutlet,
-                          title: Text(outlet.namaOutlet),
-                          subtitle: outlet.alamat == null
-                              ? null
-                              : Text(outlet.alamat!),
+                          groupValue: _selectedOutlet?.idOutlet,
+                          title: outlet.namaOutlet,
+                          subtitle: outlet.alamat,
                         ),
                         if (outlet.linkGoogleMaps != null &&
                             outlet.linkGoogleMaps!.isNotEmpty)
                           Padding(
-                            padding: const EdgeInsets.only(left: 56, bottom: 8),
+                            padding: const EdgeInsets.only(left: 4, bottom: 8),
                             child: TextButton.icon(
                               onPressed: () => _openOutletGoogleMaps(
                                 outlet.linkGoogleMaps!,
@@ -712,23 +876,33 @@ class _CheckoutPageState extends State<CheckoutPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Ringkasan Pesanan',
-              style: AppTextStyles.headingSmall,
-            ),
-            const SizedBox(height: 12),
+            _cardTitle(Icons.receipt_long_outlined, 'Ringkasan Pesanan'),
+            const SizedBox(height: 14),
             ...items.map(
               (item) => Padding(
-                padding: const EdgeInsets.only(bottom: 10),
+                padding: const EdgeInsets.only(bottom: 12),
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Expanded(
-                      child: Text(
-                        '${item.product.namaProduk}\n'
-                        '${item.variant.namaVarian} • ${item.quantity} x '
-                        '${_rupiah(item.price.harga)}',
-                        softWrap: true,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.product.namaProduk,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${item.variant.namaVarian} • ${item.quantity} x '
+                            '${_rupiah(item.price.harga)}',
+                            softWrap: true,
+                            style: AppTextStyles.bodySmall,
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(width: 8),
@@ -768,7 +942,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                 ),
               ),
             ),
-            const Divider(),
+            const Divider(color: AppColors.border),
+            const SizedBox(height: 4),
             if (totalDiskon > 0) ...[
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -785,24 +960,34 @@ class _CheckoutPageState extends State<CheckoutPage> {
               ),
               const SizedBox(height: 8),
             ],
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text(
-                  'Subtotal setelah diskon (estimasi)',
-                  style: TextStyle(fontWeight: FontWeight.w700),
-                ),
-                Text(
-                  _rupiah(subtotal),
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 17,
-                    color: AppColors.primary,
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.secondarySoft,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Expanded(
+                    child: Text(
+                      'Subtotal setelah diskon (estimasi)',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(width: 8),
+                  Text(
+                    _rupiah(subtotal),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 17,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 8),
             const Text(
               'Nominal final dihitung ulang oleh Laravel saat pesanan dibuat.',
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
@@ -814,6 +999,11 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 
   Widget _buildNoteField() {
+    OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: BorderSide(color: color, width: width),
+        );
+
     return _CheckoutCard(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -821,13 +1011,15 @@ class _CheckoutPageState extends State<CheckoutPage> {
           controller: _noteController,
           maxLines: 3,
           maxLength: 1000,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             labelText: 'Catatan pesanan (opsional)',
             hintText: 'Tambahkan catatan untuk pesanan...',
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.all(Radius.circular(14)),
-            ),
             alignLabelWithHint: true,
+            filled: true,
+            fillColor: AppColors.background,
+            border: border(AppColors.border, 1),
+            enabledBorder: border(AppColors.border, 1),
+            focusedBorder: border(AppColors.primary, 1.6),
           ),
         ),
       ),
@@ -838,17 +1030,26 @@ class _CheckoutPageState extends State<CheckoutPage> {
     return _CheckoutCard(
       child: const Padding(
         padding: EdgeInsets.all(16),
-        child: Text(
-          'Biaya pengiriman dibayarkan penerima kepada kurir saat pesanan diterima. '
-          'Biaya pengiriman tidak termasuk subtotal produk TWFOOD.',
-          style: TextStyle(color: AppColors.textSecondary),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(Icons.info_outline_rounded, color: AppColors.secondary),
+            SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                'Biaya pengiriman dibayarkan penerima kepada kurir saat pesanan diterima. '
+                'Biaya pengiriman tidak termasuk subtotal produk TWFOOD.',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-// Kartu putih membulat dengan bayangan lembut, dipakai semua bagian checkout.
+// Kartu putih membulat dengan garis tipis dan bayangan lembut.
 class _CheckoutCard extends StatelessWidget {
   final Widget child;
 
@@ -861,6 +1062,7 @@ class _CheckoutCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: AppColors.border),
         boxShadow: AppColors.softShadow,
       ),
       child: child,

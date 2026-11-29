@@ -43,9 +43,8 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
     _recipesFuture = RecipeService.getRecipes();
   }
 
-  void _onItemTapped(int index) {
-    setState(() => _selectedIndex = index);
-  }
+  // Pindah ke tab: 0 Home, 1 Produk, 2 Pesanan, 3 Keranjang, 4 Resep, 5 Profil.
+  void _goTo(int index) => setState(() => _selectedIndex = index);
 
   Future<void> _refreshHome() async {
     setState(_loadHomeData);
@@ -116,7 +115,7 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                 Expanded(
                   child: InkWell(
                     borderRadius: BorderRadius.circular(16),
-                    onTap: () => _onItemTapped(i),
+                    onTap: () => _goTo(i),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -144,8 +143,7 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                           maxLines: 1,
                           overflow: TextOverflow.clip,
                           style: TextStyle(
-                            fontFamily: AppTextStyles.fontFamily,
-                            fontSize: 10.5,
+                                    fontSize: 10.5,
                             fontWeight: _selectedIndex == i
                                 ? FontWeight.w800
                                 : FontWeight.w600,
@@ -162,6 +160,23 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
           ),
         ),
       ),
+    );
+  }
+
+  // Label kecil berbentuk pil (dipakai di banner, kartu produk, dan kartu resep).
+  Widget _pill({
+    required Color color,
+    required EdgeInsetsGeometry padding,
+    required Widget child,
+    double radius = 20,
+  }) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: child,
     );
   }
 
@@ -210,7 +225,6 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                 const Text(
                   'Selamat datang di',
                   style: TextStyle(
-                    fontFamily: AppTextStyles.fontFamily,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
                     color: AppColors.textSecondary,
@@ -222,8 +236,7 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                   child: const Text(
                     'TWFOOD',
                     style: TextStyle(
-                      fontFamily: AppTextStyles.fontFamily,
-                      fontSize: 21,
+                        fontSize: 21,
                       height: 1.15,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
@@ -320,7 +333,7 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
         child: Ink(
           decoration: const BoxDecoration(gradient: AppColors.bannerGradient),
           child: InkWell(
-            onTap: () => setState(() => _selectedIndex = 1),
+            onTap: () => _goTo(1),
             child: Stack(
               children: [
                 Positioned(
@@ -332,15 +345,13 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Container(
+                      _pill(
+                        color: Colors.white.withValues(alpha: 0.22),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 6,
                         ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.22),
-                          borderRadius: BorderRadius.circular(30),
-                        ),
+                        radius: 30,
                         child: const Text(
                           'SELAMAT DATANG',
                           style: TextStyle(
@@ -355,8 +366,7 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                       const Text(
                         'Nikmati pilihan\nproduk TWFOOD',
                         style: TextStyle(
-                          fontFamily: AppTextStyles.fontFamily,
-                          color: Colors.white,
+                                color: Colors.white,
                           fontSize: 28,
                           height: 1.15,
                           fontWeight: FontWeight.w800,
@@ -366,27 +376,23 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                       Text(
                         'Temukan produk dan inspirasi resep untuk menemani harimu.',
                         style: TextStyle(
-                          fontFamily: AppTextStyles.fontFamily,
-                          color: Colors.white.withValues(alpha: 0.92),
+                                color: Colors.white.withValues(alpha: 0.92),
                           fontSize: 13,
                           height: 1.5,
                         ),
                       ),
                       const SizedBox(height: 18),
-                      Container(
+                      _pill(
+                        color: Colors.white,
                         padding: const EdgeInsets.fromLTRB(18, 11, 12, 11),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(30),
-                        ),
+                        radius: 30,
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(
                               'Belanja Sekarang',
                               style: TextStyle(
-                                fontFamily: AppTextStyles.fontFamily,
-                                color: AppColors.primary,
+                                            color: AppColors.primary,
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -413,6 +419,40 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
 
   // Satu baris panjang berisi empat pintasan: Resep, Outlet, Pesanan, Keranjang.
   Widget _buildMenuStrip() {
+    final items = <(IconData, String, Color, Color, VoidCallback)>[
+      (
+        Icons.menu_book_rounded,
+        'Resep',
+        const Color(0xFFC98A00),
+        AppColors.accentSoft,
+        () => _goTo(4),
+      ),
+      (
+        Icons.storefront_rounded,
+        'Outlet',
+        AppColors.primary,
+        AppColors.primarySoft,
+        () => Navigator.push(
+          context,
+          MaterialPageRoute(builder: (_) => const OutletPage()),
+        ),
+      ),
+      (
+        Icons.receipt_long_rounded,
+        'Pesanan',
+        AppColors.secondary,
+        AppColors.secondarySoft,
+        () => _goTo(2),
+      ),
+      (
+        Icons.shopping_cart_rounded,
+        'Keranjang',
+        AppColors.success,
+        const Color(0xFFE3F4EA),
+        () => _goTo(3),
+      ),
+    ];
+
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 6),
       decoration: BoxDecoration(
@@ -422,37 +462,8 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
       ),
       child: Row(
         children: [
-          _stripItem(
-            Icons.menu_book_rounded,
-            'Resep',
-            const Color(0xFFC98A00),
-            AppColors.accentSoft,
-            () => setState(() => _selectedIndex = 4),
-          ),
-          _stripItem(
-            Icons.storefront_rounded,
-            'Outlet',
-            AppColors.primary,
-            AppColors.primarySoft,
-            () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const OutletPage()),
-            ),
-          ),
-          _stripItem(
-            Icons.receipt_long_rounded,
-            'Pesanan',
-            AppColors.secondary,
-            AppColors.secondarySoft,
-            () => setState(() => _selectedIndex = 2),
-          ),
-          _stripItem(
-            Icons.shopping_cart_rounded,
-            'Keranjang',
-            const Color(0xFF2B2622),
-            const Color(0xFFEFEAE4),
-            () => setState(() => _selectedIndex = 3),
-          ),
+          for (final item in items)
+            _stripItem(item.$1, item.$2, item.$3, item.$4, item.$5),
         ],
       ),
     );
@@ -486,7 +497,6 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
               Text(
                 label,
                 style: const TextStyle(
-                  fontFamily: AppTextStyles.fontFamily,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textPrimary,
@@ -499,61 +509,79 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
     );
   }
 
-  Widget _buildProductSection() {
+  // Kerangka satu bagian Home: judul + (memuat / gagal / kosong / isi).
+  Widget _buildSection<T>({
+    required String title,
+    required String subtitle,
+    required int seeAllTab,
+    required Future<List<T>> future,
+    required int limit,
+    required double loadingHeight,
+    required String errorText,
+    required String emptyText,
+    required Widget Function(List<T> items) builder,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _pad(
           _buildSectionHeader(
-            title: 'Produk TWFOOD',
-            subtitle: 'Pilihan produk untuk kamu.',
-            onSeeAll: () => setState(() => _selectedIndex = 1),
+            title: title,
+            subtitle: subtitle,
+            onSeeAll: () => _goTo(seeAllTab),
           ),
         ),
         const SizedBox(height: 14),
-        FutureBuilder<List<Product>>(
-          future: _productsFuture,
+        FutureBuilder<List<T>>(
+          future: future,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const SizedBox(
-                height: 200,
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.primary),
-                ),
-              );
+              return _loadingBox(loadingHeight);
             }
-            if (snapshot.hasError) {
-              return _pad(_buildErrorPreview('Gagal mengambil data produk.'));
-            }
+            if (snapshot.hasError) return _pad(_buildErrorPreview(errorText));
 
-            final products = (snapshot.data ?? []).take(8).toList();
-            if (products.isEmpty) {
-              return _pad(_buildEmptyPreview('Belum ada produk tersedia.'));
-            }
+            final items = (snapshot.data ?? <T>[]).take(limit).toList();
+            if (items.isEmpty) return _pad(_buildEmptyPreview(emptyText));
 
-            // Produk disusun 2 kolom dan ikut scroll ke bawah bersama halaman.
-            final rows = <Widget>[];
-            for (var i = 0; i < products.length; i += 2) {
-              rows.add(
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(child: _buildProductCard(products[i])),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: i + 1 < products.length
-                          ? _buildProductCard(products[i + 1])
-                          : const SizedBox.shrink(),
-                    ),
-                  ],
-                ),
-              );
-              rows.add(const SizedBox(height: 18));
-            }
-            return _pad(Column(children: rows));
+            return builder(items);
           },
         ),
       ],
+    );
+  }
+
+  Widget _buildProductSection() {
+    return _buildSection<Product>(
+      title: 'Produk TWFOOD',
+      subtitle: 'Pilihan produk untuk kamu.',
+      seeAllTab: 1,
+      future: _productsFuture,
+      limit: 8,
+      loadingHeight: 200,
+      errorText: 'Gagal mengambil data produk.',
+      emptyText: 'Belum ada produk tersedia.',
+      builder: (products) {
+        // Produk disusun 2 kolom dan ikut scroll ke bawah bersama halaman.
+        final rows = <Widget>[];
+        for (var i = 0; i < products.length; i += 2) {
+          rows.add(
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: _buildProductCard(products[i])),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: i + 1 < products.length
+                      ? _buildProductCard(products[i + 1])
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+          );
+          rows.add(const SizedBox(height: 18));
+        }
+        return _pad(Column(children: rows));
+      },
     );
   }
 
@@ -563,21 +591,21 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
     final startingPrice = _startingPrice(product);
 
     return InkWell(
-        borderRadius: BorderRadius.circular(24),
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => ProductDetailPage(productId: product.idProduk),
-            ),
-          );
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            AspectRatio(
-              aspectRatio: 1,
-              child: Container(
+      borderRadius: BorderRadius.circular(24),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => ProductDetailPage(productId: product.idProduk),
+          ),
+        );
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AspectRatio(
+            aspectRatio: 1,
+            child: Container(
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(24),
@@ -593,14 +621,11 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                   Positioned(
                     top: 10,
                     left: 10,
-                    child: Container(
+                    child: _pill(
+                      color: Colors.white.withValues(alpha: 0.95),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 9,
                         vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.95),
-                        borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
                         '${variants.length} varian',
@@ -616,14 +641,11 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                     Positioned(
                       left: 10,
                       bottom: 10,
-                      child: Container(
+                      child: _pill(
+                        color: const Color(0xE62B2622),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 11,
                           vertical: 6,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xE62B2622),
-                          borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           _formatRupiah(startingPrice),
@@ -638,36 +660,34 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                 ],
               ),
             ),
-            ),
-            const SizedBox(height: 10),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Text(
-                product.namaProduk,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                  height: 1.25,
-                ),
+          ),
+          const SizedBox(height: 10),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: Text(
+              product.namaProduk,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 13.5,
+                fontWeight: FontWeight.w700,
+                height: 1.25,
               ),
             ),
-          ],
-        ),
+          ),
+        ],
+      ),
     );
   }
 
+  // 25000 -> "Rp 25.000"
   String _formatRupiah(int value) {
-    final digits = value.toString();
-    final result = StringBuffer();
-    for (var i = 0; i < digits.length; i++) {
-      result.write(digits[i]);
-      final remaining = digits.length - i - 1;
-      if (remaining > 0 && remaining % 3 == 0) result.write('.');
-    }
-    return 'Rp $result';
+    final digits = value.toString().replaceAllMapped(
+      RegExp(r'\B(?=(\d{3})+(?!\d))'),
+      (_) => '.',
+    );
+    return 'Rp $digits';
   }
 
   int? _startingPrice(Product product) {
@@ -683,52 +703,26 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
   }
 
   Widget _buildRecipeSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _pad(
-          _buildSectionHeader(
-            title: 'Inspirasi Resep',
-            subtitle: 'Ide sajian dari produk TWFOOD.',
-            onSeeAll: () => setState(() => _selectedIndex = 4),
-          ),
+    return _buildSection<Recipe>(
+      title: 'Inspirasi Resep',
+      subtitle: 'Ide sajian dari produk TWFOOD.',
+      seeAllTab: 4,
+      future: _recipesFuture,
+      limit: 6,
+      loadingHeight: 180,
+      errorText: 'Gagal mengambil data resep.',
+      emptyText: 'Belum ada resep tersedia.',
+      builder: (recipes) => SizedBox(
+        height: 200,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          clipBehavior: Clip.none,
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
+          itemCount: recipes.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 14),
+          itemBuilder: (context, index) => _buildRecipeCard(recipes[index]),
         ),
-        const SizedBox(height: 14),
-        FutureBuilder<List<Recipe>>(
-          future: _recipesFuture,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const SizedBox(
-                height: 180,
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.primary),
-                ),
-              );
-            }
-            if (snapshot.hasError) {
-              return _pad(_buildErrorPreview('Gagal mengambil data resep.'));
-            }
-
-            final recipes = (snapshot.data ?? []).take(6).toList();
-            if (recipes.isEmpty) {
-              return _pad(_buildEmptyPreview('Belum ada resep tersedia.'));
-            }
-
-            return SizedBox(
-              height: 200,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                clipBehavior: Clip.none,
-                padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
-                itemCount: recipes.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 14),
-                itemBuilder: (context, index) =>
-                    _buildRecipeCard(recipes[index]),
-              ),
-            );
-          },
-        ),
-      ],
+      ),
     );
   }
 
@@ -791,14 +785,11 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Container(
+                      _pill(
+                        color: AppColors.accent,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 10,
                           vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.accent,
-                          borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Row(
                           mainAxisSize: MainAxisSize.min,
@@ -948,29 +939,35 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
     );
   }
 
-  Widget _buildEmptyPreview(String message) {
+  Widget _loadingBox(double height) => SizedBox(
+        height: height,
+        child: const Center(
+          child: CircularProgressIndicator(color: AppColors.primary),
+        ),
+      );
+
+  // Kotak putih bergaris untuk pesan kosong atau gagal.
+  Widget _previewBox(double padding, Widget child) {
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.all(padding),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.border),
       ),
-      child: Text(message, style: AppTextStyles.bodySmall),
+      child: child,
     );
   }
 
+  Widget _buildEmptyPreview(String message) {
+    return _previewBox(20, Text(message, style: AppTextStyles.bodySmall));
+  }
+
   Widget _buildErrorPreview(String message) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
+    return _previewBox(
+      18,
+      Row(
         children: [
           const Icon(Icons.cloud_off_outlined, color: AppColors.textSecondary),
           const SizedBox(width: 10),
