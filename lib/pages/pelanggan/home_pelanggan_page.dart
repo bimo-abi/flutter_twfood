@@ -15,11 +15,10 @@ import 'recipe_page.dart';
 import 'cart_page.dart';
 import 'order_history_page.dart';
 import 'notifikasi_page.dart';
+import '../../config/api_config.dart';
 
 // Alamat backend Laravel. Dipakai untuk melengkapi URL foto kalau API
 // hanya mengirim path (contoh: "produk/abc.jpg"). Sesuaikan jika berbeda.
-const String _kBackendUrl = 'http://127.0.0.1:8000';
-
 class HomePelangganPage extends StatefulWidget {
   const HomePelangganPage({super.key});
 
@@ -143,7 +142,7 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                           maxLines: 1,
                           overflow: TextOverflow.clip,
                           style: TextStyle(
-                                    fontSize: 10.5,
+                            fontSize: 10.5,
                             fontWeight: _selectedIndex == i
                                 ? FontWeight.w800
                                 : FontWeight.w600,
@@ -182,9 +181,9 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
 
   // Memberi jarak kiri-kanan untuk bagian yang tidak scroll menyamping.
   Widget _pad(Widget child) => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: child,
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 20),
+    child: child,
+  );
 
   Widget _buildHomeContent() {
     return Scaffold(
@@ -236,7 +235,7 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                   child: const Text(
                     'TWFOOD',
                     style: TextStyle(
-                        fontSize: 21,
+                      fontSize: 21,
                       height: 1.15,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
@@ -337,9 +336,15 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
             child: Stack(
               children: [
                 Positioned(
-                    right: -36, top: -36, child: _decorCircle(150, 0.15)),
+                  right: -36,
+                  top: -36,
+                  child: _decorCircle(150, 0.15),
+                ),
                 Positioned(
-                    right: 40, bottom: -56, child: _decorCircle(130, 0.10)),
+                  right: 40,
+                  bottom: -56,
+                  child: _decorCircle(130, 0.10),
+                ),
                 Padding(
                   padding: const EdgeInsets.all(22),
                   child: Column(
@@ -366,7 +371,7 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                       const Text(
                         'Nikmati pilihan\nproduk TWFOOD',
                         style: TextStyle(
-                                color: Colors.white,
+                          color: Colors.white,
                           fontSize: 28,
                           height: 1.15,
                           fontWeight: FontWeight.w800,
@@ -376,7 +381,7 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                       Text(
                         'Temukan produk dan inspirasi resep untuk menemani harimu.',
                         style: TextStyle(
-                                color: Colors.white.withValues(alpha: 0.92),
+                          color: Colors.white.withValues(alpha: 0.92),
                           fontSize: 13,
                           height: 1.5,
                         ),
@@ -392,7 +397,7 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                             Text(
                               'Belanja Sekarang',
                               style: TextStyle(
-                                            color: AppColors.primary,
+                                color: AppColors.primary,
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -874,12 +879,22 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
 
   // Melengkapi URL foto: kalau API hanya mengirim path (mis. "produk/a.jpg"),
   // diubah menjadi "http://.../storage/produk/a.jpg".
+
   String _resolveImageUrl(String url) {
     final u = url.trim();
-    if (u.startsWith('http://') || u.startsWith('https://')) return u;
+
+    if (u.startsWith('http://') || u.startsWith('https://')) {
+      return u;
+    }
+
+    final backendOrigin = Uri.parse(ApiConfig.baseUrl).origin;
     final path = u.startsWith('/') ? u.substring(1) : u;
-    if (path.startsWith('storage/')) return '$_kBackendUrl/$path';
-    return '$_kBackendUrl/storage/$path';
+
+    if (path.startsWith('storage/')) {
+      return '$backendOrigin/$path';
+    }
+
+    return '$backendOrigin/storage/$path';
   }
 
   Widget _networkImage(String? url, {required IconData fallbackIcon}) {
@@ -940,11 +955,11 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
   }
 
   Widget _loadingBox(double height) => SizedBox(
-        height: height,
-        child: const Center(
-          child: CircularProgressIndicator(color: AppColors.primary),
-        ),
-      );
+    height: height,
+    child: const Center(
+      child: CircularProgressIndicator(color: AppColors.primary),
+    ),
+  );
 
   // Kotak putih bergaris untuk pesan kosong atau gagal.
   Widget _previewBox(double padding, Widget child) {

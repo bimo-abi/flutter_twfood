@@ -103,22 +103,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 
   Future<bool> _checkDpEligibility() async {
-    try {
-      final response = await AuthService.me();
-      if (response.statusCode != 200) return false;
-
-      final decoded = jsonDecode(response.body);
-      if (decoded is! Map<String, dynamic> ||
-          decoded['data'] is! Map<String, dynamic>) {
-        return false;
-      }
-
-      final user = decoded['data'] as Map<String, dynamic>;
-      return ['toko', 'horeca'].contains(user['jenis_pelanggan']?.toString()) &&
-          user['status_verifikasi']?.toString() == 'disetujui';
-    } catch (_) {
-      return false;
-    }
+    // DP berlaku untuk semua jenis pelanggan.
+    // Status aktif dan batas minimum DP divalidasi kembali oleh Laravel
+    // saat transaksi pembayaran dibuat.
+    return true;
   }
 
   bool _isPreOrderPeriodOpen(CartItem item) {
@@ -675,8 +663,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
                     groupValue: _paymentType,
                     title: 'DP 50%',
                     subtitle:
-                        'Khusus Toko/Horeca terverifikasi. '
-                        'Tetap bergantung pada minimum nominal dan pengaturan DP mitra.',
+                        'Tersedia untuk semua pelanggan. '
+                        'Nominal DP 50% dengan batas minimum sesuai pengaturan mitra.',
                   ),
                 );
               },
