@@ -1,9 +1,12 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+
+import '../../widgets/twfood_ui.dart';
+
 import 'package:image_picker/image_picker.dart';
 
-import '../../config/api_config.dart';
+import '../../utils/product_image_url.dart';
 import '../../models/product.dart';
 import '../../services/mitra_produk_service.dart';
 import '../../theme/app_colors.dart';
@@ -22,14 +25,19 @@ class _FormProdukMitraPageState extends State<FormProdukMitraPage> {
   late final TextEditingController _descriptionController;
   File? _selectedImage;
   bool _saving = false;
+  bool _pickingImage = false;
 
   bool get _isEditing => widget.product != null;
 
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.product?.namaProduk ?? '');
-    _descriptionController = TextEditingController(text: widget.product?.deskripsi ?? '');
+    _nameController = TextEditingController(
+      text: widget.product?.namaProduk ?? '',
+    );
+    _descriptionController = TextEditingController(
+      text: widget.product?.deskripsi ?? '',
+    );
   }
 
   @override
@@ -40,16 +48,34 @@ class _FormProdukMitraPageState extends State<FormProdukMitraPage> {
   }
 
   Future<void> _pickImage() async {
-    final picker = ImagePicker();
-    final image = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
-    if (image == null || !mounted) return;
-    final file = File(image.path);
-    if (await file.length() > 2 * 1024 * 1024) {
+    if (_pickingImage || _saving) return;
+    setState(() => _pickingImage = true);
+
+    try {
+      final picker = ImagePicker();
+      final image = await picker.pickImage(
+        source: ImageSource.gallery,
+        imageQuality: 85,
+      );
+      if (image == null || !mounted) return;
+
+      final file = File(image.path);
+      if (await file.length() > 2 * 1024 * 1024) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Ukuran foto maksimal 2 MB.')),
+        );
+        return;
+      }
+
+      if (mounted) setState(() => _selectedImage = file);
+    } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Ukuran foto maksimal 2 MB.')));
-      return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal memilih foto: $error')));
+    } finally {
+      if (mounted) setState(() => _pickingImage = false);
     }
-    setState(() => _selectedImage = file);
   }
 
   String? _validateName(String? value) {
@@ -74,22 +100,28 @@ class _FormProdukMitraPageState extends State<FormProdukMitraPage> {
         foto: _selectedImage,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_isEditing ? 'Produk berhasil diperbarui.' : 'Produk berhasil ditambahkan.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _isEditing
+                ? 'Produk berhasil diperbarui.'
+                : 'Produk berhasil ditambahkan.',
+          ),
+        ),
+      );
       Navigator.pop(context, true);
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(error.toString())));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.toString())));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
   String? get _existingImageUrl {
-    final path = widget.product?.fotoProduk;
-    if (path == null || path.isEmpty) return null;
-    if (path.startsWith('http://') || path.startsWith('https://')) return path;
-    final base = ApiConfig.baseUrl.replaceFirst(RegExp(r'/api/?$'), '');
-    return '$base/storage/${path.replaceFirst(RegExp(r'^/'), '')}';
+    final url = ProductImageUrl.resolve(widget.product?.fotoProduk);
+    return url.isEmpty ? null : url;
   }
 
   @override
@@ -97,59 +129,112 @@ class _FormProdukMitraPageState extends State<FormProdukMitraPage> {
     final existingImage = _existingImageUrl;
     return Scaffold(
       appBar: AppBar(title: Text(_isEditing ? 'Ubah Produk' : 'Tambah Produk')),
-      body: Form(
-        key: _formKey,
-        child: ListView(padding: const EdgeInsets.all(20), children: [
-          Text('Informasi Produk', style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: 14),
-          TextFormField(
-            controller: _nameController,
-            validator: _validateName,
-            textCapitalization: TextCapitalization.words,
-            maxLength: 150,
-            decoration: const InputDecoration(labelText: 'Nama Produk', hintText: 'Contoh: Keripik Pisang', border: OutlineInputBorder(), prefixIcon: Icon(Icons.fastfood_outlined)),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _descriptionController,
-            minLines: 3,
-            maxLines: 5,
-            maxLength: 5000,
-            decoration: const InputDecoration(labelText: 'Deskripsi', hintText: 'Tuliskan deskripsi produk (opsional)', border: OutlineInputBorder(), alignLabelWithHint: true),
-          ),
-          const SizedBox(height: 12),
-          Text('Foto Produk', style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 8),
-          InkWell(
-            onTap: _pickImage,
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              height: 190,
-              decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.border)),
-              clipBehavior: Clip.antiAlias,
-              child: _selectedImage != null
-                  ? Image.file(_selectedImage!, fit: BoxFit.cover, width: double.infinity)
-                  : existingImage != null
-                      ? Image.network(existingImage, fit: BoxFit.cover, width: double.infinity, errorBuilder: (_, _, _) => _imagePlaceholder())
+      body: TwfoodPageFrame(
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(20),
+            children: [
+              Text(
+                'Informasi Produk',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _nameController,
+                validator: _validateName,
+                textCapitalization: TextCapitalization.words,
+                maxLength: 150,
+                decoration: const InputDecoration(
+                  labelText: 'Nama Produk',
+                  hintText: 'Contoh: Keripik Pisang',
+                  border: OutlineInputBorder(),
+                  prefixIcon: Icon(Icons.fastfood_outlined),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _descriptionController,
+                minLines: 3,
+                maxLines: 5,
+                maxLength: 5000,
+                decoration: const InputDecoration(
+                  labelText: 'Deskripsi',
+                  hintText: 'Tuliskan deskripsi produk (opsional)',
+                  border: OutlineInputBorder(),
+                  alignLabelWithHint: true,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Foto Produk',
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 8),
+              InkWell(
+                onTap: _pickingImage || _saving ? null : _pickImage,
+                borderRadius: BorderRadius.circular(16),
+                child: Container(
+                  height: 190,
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: _selectedImage != null
+                      ? Image.file(
+                          _selectedImage!,
+                          fit: BoxFit.cover,
+                          width: double.infinity,
+                        )
+                      : existingImage != null
+                      ? Image.network(
+                          existingImage,
+                          fit: BoxFit.cover,
+                          width: double.infinity,
+                          errorBuilder: (_, _, _) => _imagePlaceholder(),
+                        )
                       : _imagePlaceholder(),
-            ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'Format JPG, JPEG, PNG, atau WEBP. Maksimal 2 MB.',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              ),
+              const SizedBox(height: 22),
+              FilledButton.icon(
+                onPressed: _saving ? null : _save,
+                icon: _saving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.save_outlined),
+                label: Text(_saving ? 'Menyimpan...' : 'Simpan Produk'),
+              ),
+            ],
           ),
-          const SizedBox(height: 6),
-          const Text('Format JPG, JPEG, PNG, atau WEBP. Maksimal 2 MB.', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-          const SizedBox(height: 22),
-          FilledButton.icon(
-            onPressed: _saving ? null : _save,
-            icon: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white)) : const Icon(Icons.save_outlined),
-            label: Text(_saving ? 'Menyimpan...' : 'Simpan Produk'),
-          ),
-        ]),
+        ),
       ),
     );
   }
 
-  Widget _imagePlaceholder() => const Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-    Icon(Icons.add_a_photo_outlined, size: 42, color: AppColors.textSecondary),
-    SizedBox(height: 8),
-    Text('Pilih Foto Produk'),
-  ]);
+  Widget _imagePlaceholder() => const Column(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Icon(
+        Icons.add_a_photo_outlined,
+        size: 42,
+        color: AppColors.textSecondary,
+      ),
+      SizedBox(height: 8),
+      Text('Pilih Foto Produk'),
+    ],
+  );
 }

@@ -77,18 +77,44 @@ class ApiService {
     required Map<String, String> fields,
     required Map<String, String> filePaths,
   }) async {
-    final request = http.MultipartRequest('POST', _url(endpoint));
-    request.headers['Accept'] = 'application/json';
-    request.fields.addAll(fields);
+    final uri = _url(endpoint);
 
-    for (final entry in filePaths.entries) {
-      request.files.add(
-        await http.MultipartFile.fromPath(entry.key, entry.value),
+    debugPrint('[REGISTER] Memulai request ke: $uri');
+    debugPrint('[REGISTER] Jumlah field: ${fields.length}');
+    debugPrint('[REGISTER] Jumlah dokumen: ${filePaths.length}');
+
+    try {
+      final request = http.MultipartRequest('POST', uri);
+      request.headers['Accept'] = 'application/json';
+      request.fields.addAll(fields);
+
+      for (final entry in filePaths.entries) {
+        debugPrint('[REGISTER] Menyiapkan dokumen: ${entry.key}');
+
+        request.files.add(
+          await http.MultipartFile.fromPath(entry.key, entry.value),
+        );
+      }
+
+      debugPrint(
+        '[REGISTER] Mengirim ${request.files.length} dokumen ke server...',
       );
-    }
 
-    final streamed = await _client.send(request);
-    return http.Response.fromStream(streamed);
+      final streamed = await _client
+          .send(request)
+          .timeout(const Duration(seconds: 90));
+
+      final response = await http.Response.fromStream(streamed);
+
+      debugPrint('[REGISTER] HTTP Status: ${response.statusCode}');
+      debugPrint('[REGISTER] Response: ${response.body}');
+
+      return response;
+    } catch (e, stackTrace) {
+      debugPrint('[REGISTER] REQUEST ERROR: $e');
+      debugPrintStack(stackTrace: stackTrace);
+      rethrow;
+    }
   }
 
   // MULTIPART AUTHENTICATED (unggah foto/file ke API Laravel).

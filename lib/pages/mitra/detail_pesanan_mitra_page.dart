@@ -4,6 +4,9 @@ import 'package:flutter/services.dart';
 import '../../models/mitra_pesanan.dart';
 import '../../services/mitra_pesanan_service.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_design_tokens.dart';
+import '../../theme/app_text_styles.dart';
+import '../../widgets/twfood_ui.dart';
 
 class DetailPesananMitraPage extends StatefulWidget {
   final int idPesanan;
@@ -47,49 +50,74 @@ class _DetailPesananMitraPageState extends State<DetailPesananMitraPage> {
   }
 
   Widget _section(String title, List<Widget> children) {
-    return Card(
-      elevation: 0,
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 12),
-            ...children,
-          ],
-        ),
+    return TwfoodSurface(
+      padding: const EdgeInsets.all(AppDesignTokens.space4),
+      radius: AppDesignTokens.radiusMedium,
+      margin: const EdgeInsets.only(bottom: AppDesignTokens.space3),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: AppTextStyles.headingSmall),
+          const SizedBox(height: AppDesignTokens.space3),
+          ...children,
+        ],
       ),
     );
   }
 
   Widget _info(String label, dynamic value) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            flex: 4,
-            child: Text(
-              label,
-              style: const TextStyle(color: AppColors.textSecondary),
-            ),
-          ),
-          Expanded(
-            flex: 6,
-            child: Text(
-              _text(value),
-              textAlign: TextAlign.end,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ),
-        ],
+      padding: const EdgeInsets.only(bottom: AppDesignTokens.space3),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final valueText = _text(value);
+          if (constraints.maxWidth < 340) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  valueText,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                flex: 4,
+                child: Text(
+                  label,
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ),
+              const SizedBox(width: AppDesignTokens.space2),
+              Expanded(
+                flex: 6,
+                child: Text(
+                  valueText,
+                  textAlign: TextAlign.end,
+                  style: AppTextStyles.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -99,10 +127,10 @@ class _DetailPesananMitraPageState extends State<DetailPesananMitraPage> {
     final color = isPo ? AppColors.warning : AppColors.secondary;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppDesignTokens.space4),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
       ),
       child: Row(
         children: [
@@ -281,14 +309,13 @@ class _DetailPesananMitraPageState extends State<DetailPesananMitraPage> {
 
     final kurir = order.getValue('kurir')?.toString();
     final nomorResi = order.getValue('nomor_resi')?.toString() ?? '';
-    final tautanTracking =
-        order.getValue('tautan_pelacakan')?.toString() ?? '';
+    final tautanTracking = order.getValue('tautan_pelacakan')?.toString() ?? '';
 
     final trackingSiap = kurir == 'gosend'
         ? tautanTracking.trim().isNotEmpty
         : kurir == 'jnt'
-            ? nomorResi.trim().isNotEmpty
-            : false;
+        ? nomorResi.trim().isNotEmpty
+        : false;
 
     String? statusBaru;
     String? labelTombol;
@@ -312,8 +339,8 @@ class _DetailPesananMitraPageState extends State<DetailPesananMitraPage> {
       keterangan = !lunas
           ? 'Pesanan belum lunas. Pembayaran harus diselesaikan sebelum pengiriman dimulai.'
           : !trackingSiap
-              ? 'Simpan kurir dan informasi tracking terlebih dahulu sebelum memulai pengiriman.'
-              : 'Pastikan kurir dan informasi tracking sudah benar sebelum memulai pengiriman.';
+          ? 'Simpan kurir dan informasi tracking terlebih dahulu sebelum memulai pengiriman.'
+          : 'Pastikan kurir dan informasi tracking sudah benar sebelum memulai pengiriman.';
     } else if (status == 'dalam_pengiriman') {
       statusBaru = 'diterima';
       labelTombol = 'Konfirmasi Pesanan Diterima';
@@ -328,7 +355,8 @@ class _DetailPesananMitraPageState extends State<DetailPesananMitraPage> {
       return const SizedBox.shrink();
     }
 
-    final tombolAktif = statusBaru != null &&
+    final tombolAktif =
+        statusBaru != null &&
         (statusBaru != 'diterima' || lunas) &&
         (statusBaru != 'dalam_pengiriman' || (lunas && trackingSiap)) &&
         (statusBaru != 'diterima' || status != 'dalam_pengiriman' || lunas) &&
@@ -349,6 +377,14 @@ class _DetailPesananMitraPageState extends State<DetailPesananMitraPage> {
           SizedBox(
             width: double.infinity,
             child: ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                minimumSize: const Size.fromHeight(48),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(
+                    AppDesignTokens.radiusMedium,
+                  ),
+                ),
+              ),
               onPressed: tombolAktif
                   ? () => _ubahStatus(order, statusBaru!, labelTombol!)
                   : null,
@@ -362,7 +398,8 @@ class _DetailPesananMitraPageState extends State<DetailPesananMitraPage> {
               label: Text(_updatingStatus ? 'Memproses...' : labelTombol!),
             ),
           ),
-    ]);
+      ],
+    );
   }
 
   Future<void> _simpanPengiriman({
@@ -571,116 +608,153 @@ class _DetailPesananMitraPageState extends State<DetailPesananMitraPage> {
       },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(AppDesignTokens.space4),
         children: [
-          _typeHeader(order),
-          const SizedBox(height: 12),
-          _section('Informasi Pesanan', [
-            _info('Nomor pesanan', order.nomor),
-            _info('Jenis pemenuhan', isPo ? 'Pre-Order' : 'Reguler'),
-            _info('Status pesanan', order.status),
-            _info('Status pembayaran', order.pembayaran),
-            _info('Jenis pesanan', order.jenisPesanan),
-            _info('Saluran pesanan', order.getValue('saluran_pesanan')),
-            _info('Tanggal dibuat', order.getValue('created_at')),
-            if (isPo)
-              _info('Estimasi selesai', order.getValue('estimasi_selesai')),
-          ]),
-          _section('Informasi Pelanggan', [
-            _info('Nama', customer['nama']),
-            _info('Email', customer['email']),
-            _info(
-              'Nomor telepon',
-              order.getValue('nomor_telepon_saat_pesan') ??
-                  customer['nomor_telepon'],
-            ),
-          ]),
-          _productSection(order),
-          _section('Ringkasan Pembayaran', [
-            _info(
-              'Subtotal produk',
-              _rupiah(order.getValue('subtotal_produk')),
-            ),
-            _info('Diskon', _rupiah(order.getValue('diskon'))),
-            _info('Total pesanan', _rupiah(order.getValue('total_pesanan'))),
-            _info(
-              'Pembayaran DP',
-              order.getValue('menggunakan_dp') == true ? 'Ya' : 'Tidak',
-            ),
-            if (order.getValue('menggunakan_dp') == true) ...[
-              _info('Persentase DP', order.getValue('persentase_dp')),
-              _info('Nominal DP', _rupiah(order.getValue('nominal_dp'))),
-            ],
-          ]),
-          if (order.isPreOrder)
-            _section('Ringkasan Produksi', [
-              _info(
-                'Tanggal estimasi selesai',
-                order.getValue('estimasi_selesai'),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 720),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _typeHeader(order),
+                  const SizedBox(height: 12),
+                  _section('Informasi Pesanan', [
+                    _info('Nomor pesanan', order.nomor),
+                    _info('Jenis pemenuhan', isPo ? 'Pre-Order' : 'Reguler'),
+                    _info('Status pesanan', order.status),
+                    _info('Status pembayaran', order.pembayaran),
+                    _info('Jenis pesanan', order.jenisPesanan),
+                    _info('Saluran pesanan', order.getValue('saluran_pesanan')),
+                    _info('Tanggal dibuat', order.getValue('created_at')),
+                    if (isPo)
+                      _info(
+                        'Estimasi selesai',
+                        order.getValue('estimasi_selesai'),
+                      ),
+                  ]),
+                  _section('Informasi Pelanggan', [
+                    _info('Nama', customer['nama']),
+                    _info('Email', customer['email']),
+                    _info(
+                      'Nomor telepon',
+                      order.getValue('nomor_telepon_saat_pesan') ??
+                          customer['nomor_telepon'],
+                    ),
+                  ]),
+                  _productSection(order),
+                  _section('Ringkasan Pembayaran', [
+                    _info(
+                      'Subtotal produk',
+                      _rupiah(order.getValue('subtotal_produk')),
+                    ),
+                    _info('Diskon', _rupiah(order.getValue('diskon'))),
+                    _info(
+                      'Total pesanan',
+                      _rupiah(order.getValue('total_pesanan')),
+                    ),
+                    _info(
+                      'Pembayaran DP',
+                      order.getValue('menggunakan_dp') == true ? 'Ya' : 'Tidak',
+                    ),
+                    if (order.getValue('menggunakan_dp') == true) ...[
+                      _info('Persentase DP', order.getValue('persentase_dp')),
+                      _info(
+                        'Nominal DP',
+                        _rupiah(order.getValue('nominal_dp')),
+                      ),
+                    ],
+                  ]),
+                  if (order.isPreOrder)
+                    _section('Ringkasan Produksi', [
+                      _info(
+                        'Tanggal estimasi selesai',
+                        order.getValue('estimasi_selesai'),
+                      ),
+                      _info('Jumlah item Pre-Order', order.detailItems.length),
+                      _info(
+                        'Status proses',
+                        order.detailItems.every(
+                              (item) =>
+                                  order.produksiUntuk(
+                                    item,
+                                  )?['status_produksi'] ==
+                                  'selesai',
+                            )
+                            ? 'Produksi selesai'
+                            : 'Menunggu / dalam produksi',
+                      ),
+                    ]),
+                  _section('Informasi Pemenuhan', [
+                    _info('Metode', order.jenisPesanan),
+                    _info('Kurir', order.getValue('kurir')),
+                    _info('Nomor resi', order.getValue('nomor_resi')),
+                    _info(
+                      'Tautan pelacakan',
+                      order.getValue('tautan_pelacakan'),
+                    ),
+                    _info(
+                      'Nama penerima',
+                      order.getValue('nama_penerima_saat_pesan'),
+                    ),
+                    _info(
+                      'Nomor telepon penerima',
+                      order.getValue('nomor_telepon_saat_pesan'),
+                    ),
+                    _info(
+                      'Alamat',
+                      order.getValue('alamat_lengkap_saat_pesan'),
+                    ),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          final parts =
+                              [
+                                order.getValue('nama_penerima_saat_pesan'),
+                                order.getValue('nomor_telepon_saat_pesan'),
+                                order.getValue('alamat_lengkap_saat_pesan'),
+                                order.getValue('desa_kelurahan_saat_pesan'),
+                                order.getValue('kecamatan_saat_pesan'),
+                                order.getValue('kabupaten_kota_saat_pesan'),
+                                order.getValue('provinsi_saat_pesan'),
+                                order.getValue('kode_pos_saat_pesan'),
+                              ].where(
+                                (value) =>
+                                    value != null &&
+                                    value.toString().trim().isNotEmpty,
+                              );
+                          final text = parts.join(', ');
+                          if (text.isEmpty) return;
+                          await Clipboard.setData(ClipboardData(text: text));
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Alamat berhasil disalin.'),
+                            ),
+                          );
+                        },
+                        icon: const Icon(Icons.copy, size: 18),
+                        label: const Text('Salin alamat lengkap'),
+                      ),
+                    ),
+                    _info('Kecamatan', order.getValue('kecamatan_saat_pesan')),
+                    _info(
+                      'Kabupaten/Kota',
+                      order.getValue('kabupaten_kota_saat_pesan'),
+                    ),
+                    _info('Provinsi', order.getValue('provinsi_saat_pesan')),
+                    _info('Catatan pesanan', order.getValue('catatan')),
+                  ]),
+                  _statusActionSection(order),
+                  if (order.jenisPesanan == 'delivery') ...[
+                    const SizedBox(height: 12),
+                    _pengirimanSection(order),
+                  ],
+                  const SizedBox(height: AppDesignTokens.space2),
+                ],
               ),
-              _info('Jumlah item Pre-Order', order.detailItems.length),
-              _info(
-                'Status proses',
-                order.detailItems.every(
-                      (item) =>
-                          order.produksiUntuk(item)?['status_produksi'] ==
-                          'selesai',
-                    )
-                    ? 'Produksi selesai'
-                    : 'Menunggu / dalam produksi',
-              ),
-            ]),
-          _section('Informasi Pemenuhan', [
-            _info('Metode', order.jenisPesanan),
-            _info('Kurir', order.getValue('kurir')),
-            _info('Nomor resi', order.getValue('nomor_resi')),
-            _info('Tautan pelacakan', order.getValue('tautan_pelacakan')),
-            _info('Nama penerima', order.getValue('nama_penerima_saat_pesan')),
-            _info(
-              'Nomor telepon penerima',
-              order.getValue('nomor_telepon_saat_pesan'),
             ),
-            _info('Alamat', order.getValue('alamat_lengkap_saat_pesan')),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: OutlinedButton.icon(
-                onPressed: () async {
-                  final parts = [
-                    order.getValue('nama_penerima_saat_pesan'),
-                    order.getValue('nomor_telepon_saat_pesan'),
-                    order.getValue('alamat_lengkap_saat_pesan'),
-                    order.getValue('desa_kelurahan_saat_pesan'),
-                    order.getValue('kecamatan_saat_pesan'),
-                    order.getValue('kabupaten_kota_saat_pesan'),
-                    order.getValue('provinsi_saat_pesan'),
-                    order.getValue('kode_pos_saat_pesan'),
-                  ].where((value) => value != null && value.toString().trim().isNotEmpty);
-                  final text = parts.join(', ');
-                  if (text.isEmpty) return;
-                  await Clipboard.setData(ClipboardData(text: text));
-                  if (!mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Alamat berhasil disalin.')),
-                  );
-                },
-                icon: const Icon(Icons.copy, size: 18),
-                label: const Text('Salin alamat lengkap'),
-              ),
-            ),
-            _info('Kecamatan', order.getValue('kecamatan_saat_pesan')),
-            _info(
-              'Kabupaten/Kota',
-              order.getValue('kabupaten_kota_saat_pesan'),
-            ),
-            _info('Provinsi', order.getValue('provinsi_saat_pesan')),
-            _info('Catatan pesanan', order.getValue('catatan')),
-          ]),
-          _statusActionSection(order),
-          if (order.jenisPesanan == 'delivery') ...[
-            const SizedBox(height: 12),
-            _pengirimanSection(order),
-          ],
-          const SizedBox(height: 12),
+          ),
         ],
       ),
     );

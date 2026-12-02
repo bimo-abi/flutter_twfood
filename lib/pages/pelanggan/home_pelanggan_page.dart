@@ -16,6 +16,7 @@ import 'cart_page.dart';
 import 'order_history_page.dart';
 import 'notifikasi_page.dart';
 import '../../config/api_config.dart';
+import '../../utils/product_image_url.dart';
 
 // Alamat backend Laravel. Dipakai untuk melengkapi URL foto kalau API
 // hanya mengirim path (contoh: "produk/abc.jpg"). Sesuaikan jika berbeda.
@@ -622,6 +623,7 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
                   _networkImage(
                     product.fotoProduk,
                     fallbackIcon: Icons.fastfood_outlined,
+                    isProduct: true,
                   ),
                   Positioned(
                     top: 10,
@@ -897,12 +899,16 @@ class _HomePelangganPageState extends State<HomePelangganPage> {
     return '$backendOrigin/storage/$path';
   }
 
-  Widget _networkImage(String? url, {required IconData fallbackIcon}) {
+  Widget _networkImage(
+    String? url, {
+    required IconData fallbackIcon,
+    bool isProduct = false,
+  }) {
     if (url == null || url.trim().isEmpty) {
       return _imageFallback(fallbackIcon);
     }
     return Image.network(
-      _resolveImageUrl(url),
+      isProduct ? ProductImageUrl.resolve(url) : _resolveImageUrl(url),
       fit: BoxFit.cover,
       width: double.infinity,
       height: double.infinity,

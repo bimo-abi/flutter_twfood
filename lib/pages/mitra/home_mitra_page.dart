@@ -5,6 +5,9 @@ import '../../services/cart_service.dart';
 import '../../services/mitra_dashboard_service.dart';
 import '../../services/token_storage.dart';
 import '../../theme/app_colors.dart';
+import '../../theme/app_design_tokens.dart';
+import '../../theme/app_text_styles.dart';
+import '../../widgets/twfood_ui.dart';
 import '../auth/login_page.dart';
 import 'daftar_pesanan_mitra_page.dart';
 import 'daftar_produk_mitra_page.dart';
@@ -62,29 +65,236 @@ class _HomeMitraPageState extends State<HomeMitraPage> {
     );
   }
 
-  Widget _buildMetricCard(String title, int value, IconData icon, Color color) {
-    return SizedBox(
-      width: (MediaQuery.of(context).size.width - 52) / 2,
-      child: Card(
-        elevation: 0,
-        color: AppColors.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: const BorderSide(color: AppColors.border),
+  Widget _buildWelcomeBanner() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppDesignTokens.space5),
+      decoration: BoxDecoration(
+        gradient: AppColors.bannerGradient,
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusLarge),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1FE31E24),
+            blurRadius: 18,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Selamat datang, Mitra!',
+                  style: TextStyle(
+                    fontFamily: AppTextStyles.fontFamily,
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    height: 1.25,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Pantau dan kelola aktivitas operasional TWFOOD.',
+                  style: AppTextStyles.bodySmall.copyWith(
+                    color: Colors.white.withValues(alpha: 0.92),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Container(
+            width: 54,
+            height: 54,
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.18),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Icon(
+              Icons.storefront_rounded,
+              color: Colors.white,
+              size: 30,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMetricCard({
+    required String title,
+    required int value,
+    required IconData icon,
+    required Color color,
+  }) {
+    return TwfoodSurface(
+      padding: const EdgeInsets.all(14),
+      radius: AppDesignTokens.radiusMedium,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TwfoodIconBadge(icon: icon, color: color, size: 42, iconSize: 21),
+          const SizedBox(height: 12),
+          Text(
+            value.toString(),
+            style: AppTextStyles.headingMedium.copyWith(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            title,
+            style: AppTextStyles.bodySmall,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMetricGrid(MitraDashboardData data) {
+    final metrics = <Widget>[
+      _buildMetricCard(
+        title: 'Total Pesanan',
+        value: data.totalPesanan,
+        icon: Icons.shopping_bag_outlined,
+        color: AppColors.primary,
+      ),
+      _buildMetricCard(
+        title: 'Sedang Diproses',
+        value: data.perluDiproses,
+        icon: Icons.pending_actions_rounded,
+        color: AppColors.warning,
+      ),
+      _buildMetricCard(
+        title: 'Siap Diserahkan',
+        value: data.siapDiserahkan,
+        icon: Icons.inventory_2_outlined,
+        color: AppColors.secondary,
+      ),
+      _buildMetricCard(
+        title: 'Dalam Pengiriman',
+        value: data.dalamPengiriman,
+        icon: Icons.local_shipping_outlined,
+        color: Colors.blue,
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth < 340 ? 1 : 2;
+        final spacing = AppDesignTokens.space3;
+        final itemWidth =
+            (constraints.maxWidth - (spacing * (columns - 1))) / columns;
+
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
+          children: metrics
+              .map((metric) => SizedBox(width: itemWidth, child: metric))
+              .toList(),
+        );
+      },
+    );
+  }
+
+  Widget _buildCountBadge(int count, {bool danger = false}) {
+    if (count <= 0) return const SizedBox.shrink();
+
+    return Container(
+      constraints: const BoxConstraints(minWidth: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+      decoration: BoxDecoration(
+        color: danger ? AppColors.error : Colors.white,
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusPill),
+      ),
+      child: Text(
+        count > 99 ? '99+' : '$count',
+        textAlign: TextAlign.center,
+        style: TextStyle(
+          color: danger ? Colors.white : AppColors.primary,
+          fontSize: 11,
+          fontWeight: FontWeight.w800,
         ),
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+      ),
+    );
+  }
+
+  Widget _buildActionTile({
+    required IconData icon,
+    required String title,
+    required String description,
+    required VoidCallback onTap,
+    int badgeCount = 0,
+    bool primary = false,
+    bool dangerBadge = false,
+  }) {
+    final iconColor = primary ? Colors.white : AppColors.primary;
+
+    return Material(
+      color: primary ? AppColors.primary : AppColors.surface,
+      borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(AppDesignTokens.radiusMedium),
+            border: primary ? null : Border.all(color: AppColors.border),
+          ),
+          child: Row(
             children: [
-              Icon(icon, color: color, size: 26),
-              const SizedBox(height: 10),
-              Text(
-                value.toString(),
-                style: Theme.of(context).textTheme.headlineMedium,
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: primary
+                      ? Colors.white.withValues(alpha: 0.16)
+                      : AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: iconColor, size: 23),
               ),
-              const SizedBox(height: 4),
-              Text(title, style: Theme.of(context).textTheme.bodySmall),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTextStyles.bodyMedium.copyWith(
+                        color: primary ? Colors.white : AppColors.textPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      description,
+                      style: AppTextStyles.bodySmall.copyWith(
+                        color: primary
+                            ? Colors.white.withValues(alpha: 0.82)
+                            : AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (badgeCount > 0) ...[
+                const SizedBox(width: 8),
+                _buildCountBadge(badgeCount, danger: dangerBadge),
+              ],
+              const SizedBox(width: 5),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: primary ? Colors.white : AppColors.textSecondary,
+              ),
             ],
           ),
         ),
@@ -95,170 +305,112 @@ class _HomeMitraPageState extends State<HomeMitraPage> {
   Widget _buildDashboard(MitraDashboardData data) {
     return RefreshIndicator(
       onRefresh: _refreshDashboard,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(
-            'Selamat datang, Mitra!',
-            style: Theme.of(context).textTheme.headlineSmall,
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Pantau dan kelola aktivitas operasional TWFOOD.',
-            style: Theme.of(context).textTheme.bodyMedium
-                ?.copyWith(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 24),
-
-          Text(
-            'Ringkasan Pesanan',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 12),
-
-          Wrap(
-            spacing: 12,
-            runSpacing: 12,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(AppDesignTokens.space4),
             children: [
-              _buildMetricCard(
-                'Total Pesanan',
-                data.totalPesanan,
-                Icons.shopping_bag_outlined,
-                AppColors.primary,
+              _buildWelcomeBanner(),
+              const SizedBox(height: AppDesignTokens.space6),
+              const TwfoodSectionHeading(
+                title: 'Ringkasan Pesanan',
+                subtitle: 'Pantau status pesanan yang sedang berjalan.',
               ),
-              _buildMetricCard(
-                'Sedang Diproses',
-                data.perluDiproses,
-                Icons.pending_actions,
-                AppColors.warning,
+              const SizedBox(height: AppDesignTokens.space3),
+              _buildMetricGrid(data),
+              const SizedBox(height: AppDesignTokens.space6),
+              const TwfoodSectionHeading(
+                title: 'Akses Cepat',
+                subtitle: 'Pilih aktivitas yang ingin kamu kelola.',
               ),
-              _buildMetricCard(
-                'Siap Diserahkan',
-                data.siapDiserahkan,
-                Icons.inventory_2_outlined,
-                AppColors.secondary,
+              const SizedBox(height: AppDesignTokens.space3),
+              _buildActionTile(
+                icon: Icons.shopping_bag_outlined,
+                title: 'Lihat Semua Pesanan',
+                description: 'Periksa dan kelola pesanan pelanggan.',
+                badgeCount: data.perluDiproses,
+                primary: true,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const DaftarPesananMitraPage(),
+                    ),
+                  );
+                },
               ),
-              _buildMetricCard(
-                'Dalam Pengiriman',
-                data.dalamPengiriman,
-                Icons.local_shipping_outlined,
-                Colors.blue,
+              const SizedBox(height: AppDesignTokens.space3),
+              _buildActionTile(
+                icon: Icons.inventory_2_outlined,
+                title: 'Manajemen Produk',
+                description: 'Kelola produk dan informasi variannya.',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const DaftarProdukMitraPage(),
+                    ),
+                  );
+                },
               ),
+              const SizedBox(height: AppDesignTokens.space3),
+              _buildActionTile(
+                icon: Icons.assignment_return_outlined,
+                title: 'Kelola Retur',
+                description: 'Periksa pengajuan retur pelanggan.',
+                badgeCount: data.returMenungguPersetujuan,
+                dangerBadge: true,
+                onTap: _openReturPage,
+              ),
+              const SizedBox(height: AppDesignTokens.space4),
             ],
           ),
+        ),
+      ),
+    );
+  }
 
-          const SizedBox(height: 28),
-
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const DaftarPesananMitraPage(),
-                  ),
-                );
-              },
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.shopping_bag_outlined),
-                  const SizedBox(width: 10),
-                  const Text('Lihat Semua Pesanan'),
-                  if (data.perluDiproses > 0) ...[
-                    const SizedBox(width: 10),
-                    Container(
-                      constraints: const BoxConstraints(minWidth: 22),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        data.perluDiproses > 99
-                            ? '99+'
-                            : '${data.perluDiproses}',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
+  Widget _buildErrorState(Object error) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppDesignTokens.space6),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 420),
+          child: TwfoodSurface(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const TwfoodIconBadge(
+                  icon: Icons.cloud_off_outlined,
+                  color: AppColors.textSecondary,
+                  size: 54,
+                  iconSize: 28,
+                ),
+                const SizedBox(height: AppDesignTokens.space3),
+                Text(
+                  'Data Dashboard belum dapat dimuat.',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.headingSmall,
+                ),
+                const SizedBox(height: AppDesignTokens.space2),
+                Text(
+                  error.toString(),
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.bodySmall,
+                ),
+                const SizedBox(height: AppDesignTokens.space4),
+                ElevatedButton.icon(
+                  onPressed: () => setState(_loadDashboard),
+                  icon: const Icon(Icons.refresh_rounded),
+                  label: const Text('Coba Lagi'),
+                ),
+              ],
             ),
           ),
-
-          const SizedBox(height: 10),
-
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const DaftarProdukMitraPage(),
-                  ),
-                );
-              },
-              icon: const Icon(Icons.inventory_2_outlined),
-              label: const Text('Manajemen Produk'),
-            ),
-          ),
-
-          const SizedBox(height: 10),
-
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: _openReturPage,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.assignment_return_outlined),
-                  const SizedBox(width: 10),
-                  const Text('Kelola Retur'),
-                  if (data.returMenungguPersetujuan > 0) ...[
-                    const SizedBox(width: 10),
-                    Container(
-                      constraints: const BoxConstraints(minWidth: 22),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Theme.of(context).colorScheme.error,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        data.returMenungguPersetujuan > 99
-                            ? '99+'
-                            : '${data.returMenungguPersetujuan}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -272,7 +424,7 @@ class _HomeMitraPageState extends State<HomeMitraPage> {
           IconButton(
             tooltip: 'Keluar',
             onPressed: _logout,
-            icon: const Icon(Icons.logout),
+            icon: const Icon(Icons.logout_rounded),
           ),
         ],
       ),
@@ -284,43 +436,17 @@ class _HomeMitraPageState extends State<HomeMitraPage> {
           }
 
           if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.cloud_off_outlined,
-                      size: 48,
-                      color: AppColors.textSecondary,
-                    ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Data Dashboard belum dapat dimuat.',
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      snapshot.error.toString(),
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      onPressed: () {
-                        setState(_loadDashboard);
-                      },
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Coba Lagi'),
-                    ),
-                  ],
-                ),
-              ),
+            return _buildErrorState(snapshot.error!);
+          }
+
+          final data = snapshot.data;
+          if (data == null) {
+            return _buildErrorState(
+              Exception('Respons dashboard tidak berisi data.'),
             );
           }
 
-          return _buildDashboard(snapshot.data!);
+          return _buildDashboard(data);
         },
       ),
     );

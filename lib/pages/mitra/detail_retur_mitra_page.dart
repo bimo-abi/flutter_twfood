@@ -2,6 +2,9 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+
+import '../../widgets/twfood_ui.dart';
+
 import 'package:video_player/video_player.dart';
 
 import '../../models/mitra_retur.dart';
@@ -41,47 +44,54 @@ class _DetailReturMitraPageState extends State<DetailReturMitraPage> {
   }
 
   Widget _section(String title, List<Widget> children) {
-    return Card(
-      elevation: 0,
-      color: AppColors.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-            const SizedBox(height: 12),
-            ...children,
-          ],
-        ),
+    return TwfoodSurface(
+      radius: 16,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 12),
+          ...children,
+        ],
       ),
     );
   }
 
   Widget _line(String label, dynamic value) {
     final text = value?.toString().trim();
+    final valueText = text == null || text.isEmpty ? '-' : text;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 9),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 132,
-            child: Text(
-              label,
-              style: const TextStyle(color: AppColors.textSecondary),
-            ),
-          ),
-          const Text(': '),
-          Expanded(child: Text(text == null || text.isEmpty ? '-' : text)),
-        ],
+      padding: const EdgeInsets.only(bottom: 10),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final labelWidget = Text(
+            label,
+            style: const TextStyle(color: AppColors.textSecondary),
+          );
+          if (constraints.maxWidth < 360) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                labelWidget,
+                const SizedBox(height: 3),
+                Text(valueText),
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(width: 132, child: labelWidget),
+              const Text(': '),
+              Expanded(child: Text(valueText)),
+            ],
+          );
+        },
       ),
     );
   }
@@ -146,9 +156,8 @@ class _DetailReturMitraPageState extends State<DetailReturMitraPage> {
       }
     } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal membuka bukti: $error')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal membuka bukti: $error')));
     }
   }
 
@@ -731,7 +740,6 @@ class _DetailReturMitraPageState extends State<DetailReturMitraPage> {
     ]);
   }
 
-
   Future<void> _openInspectionDialog(MitraRetur retur) async {
     final catatanController = TextEditingController();
     final quantityControllers = retur.detailRetur.map((item) {
@@ -768,9 +776,10 @@ class _DetailReturMitraPageState extends State<DetailReturMitraPage> {
                               : <String, dynamic>{};
                           final nama =
                               detailMap['nama_produk_saat_pesan']?.toString() ??
-                                detailMap['nama_produk']?.toString() ??
+                              detailMap['nama_produk']?.toString() ??
                               'Produk';
-                          final jumlahDisetujui = int.tryParse(
+                          final jumlahDisetujui =
+                              int.tryParse(
                                 item['jumlah_disetujui']?.toString() ?? '',
                               ) ??
                               0;
@@ -792,7 +801,8 @@ class _DetailReturMitraPageState extends State<DetailReturMitraPage> {
                                   controller: quantityControllers[index],
                                   keyboardType: TextInputType.number,
                                   decoration: InputDecoration(
-                                    labelText: 'Jumlah layak dijual (0–$jumlahDisetujui)',
+                                    labelText:
+                                        'Jumlah layak dijual (0–$jumlahDisetujui)',
                                     border: const OutlineInputBorder(),
                                   ),
                                 ),
@@ -808,7 +818,8 @@ class _DetailReturMitraPageState extends State<DetailReturMitraPage> {
                           maxLength: 2000,
                           decoration: const InputDecoration(
                             labelText: 'Catatan pemeriksaan (opsional)',
-                            hintText: 'Tuliskan kondisi barang hasil pemeriksaan...',
+                            hintText:
+                                'Tuliskan kondisi barang hasil pemeriksaan...',
                             border: OutlineInputBorder(),
                             alignLabelWithHint: true,
                           ),
@@ -833,7 +844,8 @@ class _DetailReturMitraPageState extends State<DetailReturMitraPage> {
                     onPressed: () {
                       for (var i = 0; i < retur.detailRetur.length; i++) {
                         final item = retur.detailRetur[i];
-                        final maxQty = int.tryParse(
+                        final maxQty =
+                            int.tryParse(
                               item['jumlah_disetujui']?.toString() ?? '',
                             ) ??
                             0;
@@ -842,8 +854,7 @@ class _DetailReturMitraPageState extends State<DetailReturMitraPage> {
                         );
                         if (qty == null || qty < 0 || qty > maxQty) {
                           setDialogState(() {
-                            validationError =
-                                'Jumlah layak dijual harus berupa angka 0 sampai jumlah disetujui.';
+                            validationError = 'Jumlah layak dijual harus berupa angka 0 sampai jumlah disetujui.';
                           });
                           return;
                         }
@@ -852,8 +863,7 @@ class _DetailReturMitraPageState extends State<DetailReturMitraPage> {
                             ) ==
                             null) {
                           setDialogState(() {
-                            validationError =
-                                'ID rincian retur tidak valid. Muat ulang detail retur.';
+                            validationError = 'ID rincian retur tidak valid. Muat ulang detail retur.';
                           });
                           return;
                         }
@@ -932,7 +942,9 @@ class _DetailReturMitraPageState extends State<DetailReturMitraPage> {
       SizedBox(
         width: double.infinity,
         child: ElevatedButton.icon(
-          onPressed: _isInspectingGoods ? null : () => _openInspectionDialog(retur),
+          onPressed: _isInspectingGoods
+              ? null
+              : () => _openInspectionDialog(retur),
           icon: _isInspectingGoods
               ? const SizedBox(
                   width: 18,
@@ -1021,7 +1033,10 @@ class _DetailReturMitraPageState extends State<DetailReturMitraPage> {
                       ),
                       _line('Jumlah disetujui', item['jumlah_disetujui']),
                       if (item['jumlah_layak_dijual'] != null)
-                        _line('Jumlah layak dijual', item['jumlah_layak_dijual']),
+                        _line(
+                          'Jumlah layak dijual',
+                          item['jumlah_layak_dijual'],
+                        ),
                       _line('Alasan item', item['alasan_item']),
                       _line('Nominal refund', _rupiah(item['nominal_refund'])),
                     ],
@@ -1066,43 +1081,49 @@ class _DetailReturMitraPageState extends State<DetailReturMitraPage> {
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
-              ...retur.refund.map((item) {
-                final idRefund =
-                    int.tryParse(item['id_refund']?.toString() ?? '') ?? 0;
-                final nominal = item['nominal_refund'];
-                final status =
-                    item['status_refund']?.toString() ?? 'belum_diajukan';
+              Builder(
+                builder: (context) {
+                  // Tampilkan satu entri refund agar rincian tidak terduplikasi.
+                  final item = retur.refund.first;
+                  final idRefund =
+                      int.tryParse(item['id_refund']?.toString() ?? '') ?? 0;
+                  final nominal = item['nominal_refund'];
+                  final status =
+                      item['status_refund']?.toString() ?? 'belum_diajukan';
 
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _line('Refund #$idRefund', _rupiah(nominal)),
-                      _line('Status', status.replaceAll('_', ' ')),
-                      if (idRefund > 0)
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: OutlinedButton.icon(
-                            onPressed: () async {
-                              await Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => DetailRefundMitraPage(
-                                    idRefund: idRefund,
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _line('Refund #$idRefund', _rupiah(nominal)),
+                        _line('Status', status.replaceAll('_', ' ')),
+                        if (idRefund > 0)
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: OutlinedButton.icon(
+                              onPressed: () async {
+                                await Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => DetailRefundMitraPage(
+                                      idRefund: idRefund,
+                                    ),
                                   ),
-                                ),
-                              );
-                              if (mounted) setState(_load);
-                            },
-                            icon: const Icon(Icons.account_balance_wallet_outlined),
-                            label: const Text('Buka proses refund'),
+                                );
+                                if (mounted) setState(_load);
+                              },
+                              icon: const Icon(
+                                Icons.account_balance_wallet_outlined,
+                              ),
+                              label: const Text('Buka proses refund'),
+                            ),
                           ),
-                        ),
-                    ],
-                  ),
-                );
-              }),
+                      ],
+                    ),
+                  );
+                },
+              ),
             ] else
               const Padding(
                 padding: EdgeInsets.only(top: 4),
@@ -1149,13 +1170,12 @@ class _DetailReturMitraPageState extends State<DetailReturMitraPage> {
               ),
             );
           }
-          return _buildDetail(snapshot.data!);
+          return TwfoodPageFrame(child: _buildDetail(snapshot.data!));
         },
       ),
     );
   }
 }
-
 
 class _ReturVideoPreviewDialog extends StatefulWidget {
   final Uint8List videoBytes;

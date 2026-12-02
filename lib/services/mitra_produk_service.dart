@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/product.dart';
 import 'api_service.dart';
+import 'package:flutter/foundation.dart';
 
 class MitraProdukService {
   static Map<String, dynamic> _decode(http.Response httpResponse) {
@@ -27,12 +28,20 @@ class MitraProdukService {
   static Future<List<Product>> getProducts({String status = 'semua'}) async {
     final suffix = status == 'semua' ? '' : '?status=$status';
     final response = await ApiService.getAuthenticated('/mitra/produk$suffix');
+
+    debugPrint('[DEBUG PRODUK] Status: ${response.statusCode}');
+    debugPrint('[DEBUG PRODUK] Response: ${response.body}');
+
     final data = _decode(response);
     if (response.statusCode != 200) {
       throw Exception(_message(data, 'Gagal mengambil daftar produk.'));
     }
+
     final raw = data['data'];
-    if (raw is! List) throw Exception('Data produk dari server tidak valid.');
+    if (raw is! List) {
+      throw Exception('Data produk dari server tidak valid.');
+    }
+
     return raw
         .whereType<Map>()
         .map((item) => Product.fromJson(Map<String, dynamic>.from(item)))
@@ -74,7 +83,9 @@ class MitraProdukService {
   }
 
   static Future<void> toggleStatus(int id) async {
-    final response = await ApiService.patchAuthenticated('/mitra/produk/$id/status');
+    final response = await ApiService.patchAuthenticated(
+      '/mitra/produk/$id/status',
+    );
     final data = _decode(response);
     if (response.statusCode != 200) {
       throw Exception(_message(data, 'Status produk gagal diperbarui.'));
