@@ -117,16 +117,14 @@ class ReturnRefundAttempt {
   final int nominalRefund;
   final String statusPercobaan;
   final String? referensiGateway;
-  final String? metodeRefund;
   final String? catatan;
-  final bool buktiTersedia;
   final DateTime? dimulaiPada;
   final DateTime? selesaiPada;
 
   const ReturnRefundAttempt({
     required this.idPercobaanRefund, required this.nominalRefund, required this.statusPercobaan,
-    required this.referensiGateway, required this.metodeRefund, required this.catatan,
-    required this.buktiTersedia, required this.dimulaiPada, required this.selesaiPada,
+    required this.referensiGateway, required this.catatan,
+    required this.dimulaiPada, required this.selesaiPada,
   });
 
   factory ReturnRefundAttempt.fromJson(Map<String, dynamic> json) => ReturnRefundAttempt(
@@ -134,9 +132,7 @@ class ReturnRefundAttempt {
     nominalRefund: _toInt(json['nominal_refund']),
     statusPercobaan: json['status_percobaan']?.toString() ?? '-',
     referensiGateway: json['referensi_gateway']?.toString(),
-    metodeRefund: json['metode_refund']?.toString(),
     catatan: json['catatan']?.toString(),
-    buktiTersedia: json['bukti_tersedia'] == true,
     dimulaiPada: DateTime.tryParse(json['dimulai_pada']?.toString() ?? ''),
     selesaiPada: DateTime.tryParse(json['selesai_pada']?.toString() ?? ''),
   );

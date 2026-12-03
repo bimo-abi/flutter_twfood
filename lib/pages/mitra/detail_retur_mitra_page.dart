@@ -1081,49 +1081,45 @@ class _DetailReturMitraPageState extends State<DetailReturMitraPage> {
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 8),
-              Builder(
-                builder: (context) {
-                  // Tampilkan satu entri refund agar rincian tidak terduplikasi.
-                  final item = retur.refund.first;
-                  final idRefund =
-                      int.tryParse(item['id_refund']?.toString() ?? '') ?? 0;
-                  final nominal = item['nominal_refund'];
-                  final status =
-                      item['status_refund']?.toString() ?? 'belum_diajukan';
+              ...retur.refund.map((item) {
+                final idRefund =
+                    int.tryParse(item['id_refund']?.toString() ?? '') ?? 0;
+                final nominal = item['nominal_refund'];
+                final status =
+                    item['status_refund']?.toString() ?? 'belum_diajukan';
 
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        _line('Refund #$idRefund', _rupiah(nominal)),
-                        _line('Status', status.replaceAll('_', ' ')),
-                        if (idRefund > 0)
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: OutlinedButton.icon(
-                              onPressed: () async {
-                                await Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => DetailRefundMitraPage(
-                                      idRefund: idRefund,
-                                    ),
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _line('Refund #$idRefund', _rupiah(nominal)),
+                      _line('Status', status.replaceAll('_', ' ')),
+                      if (idRefund > 0)
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: OutlinedButton.icon(
+                            onPressed: () async {
+                              await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => DetailRefundMitraPage(
+                                    idRefund: idRefund,
                                   ),
-                                );
-                                if (mounted) setState(_load);
-                              },
-                              icon: const Icon(
-                                Icons.account_balance_wallet_outlined,
-                              ),
-                              label: const Text('Buka proses refund'),
+                                ),
+                              );
+                              if (mounted) setState(_load);
+                            },
+                            icon: const Icon(
+                              Icons.account_balance_wallet_outlined,
                             ),
+                            label: const Text('Buka proses refund'),
                           ),
-                      ],
-                    ),
-                  );
-                },
-              ),
+                        ),
+                    ],
+                  ),
+                );
+              }),
             ] else
               const Padding(
                 padding: EdgeInsets.only(top: 4),

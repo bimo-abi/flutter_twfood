@@ -74,32 +74,6 @@ class _DetailReturPageState extends State<DetailReturPage> {
     }
   }
 
-  Future<void> _viewRefundProof(ReturnRefundAttempt attempt) async {
-    try {
-      final Uint8List bytes = await ReturnService.getRefundProof(attempt.idPercobaanRefund);
-      if (!mounted) return;
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) => Dialog(
-          child: InteractiveViewer(
-            child: Image.memory(
-              bytes, fit: BoxFit.contain,
-              errorBuilder: (context, error, stackTrace) => const Padding(
-                padding: EdgeInsets.all(24),
-                child: Text('Bukti berhasil diambil, tetapi formatnya bukan gambar. Untuk bukti PDF, gunakan unduhan dari Admin/Mitra.'),
-              ),
-            ),
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal membuka bukti refund: $e')),
-      );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -189,19 +163,10 @@ class _DetailReturPageState extends State<DetailReturPage> {
                                 _line('Percobaan refund', '#${attempt.idPercobaanRefund}'),
                                 _line('Status', _status(attempt.statusPercobaan)),
                                 _line('Nominal', _money(attempt.nominalRefund)),
-                                if ((attempt.metodeRefund ?? '').isNotEmpty) _line('Metode', attempt.metodeRefund!),
-                                if ((attempt.catatan ?? '').isNotEmpty) _line('Catatan', attempt.catatan!),
-                                if (attempt.buktiTersedia)
-                                  Align(
-                                    alignment: Alignment.centerRight,
-                                    child: TextButton.icon(
-                                      onPressed: () => _viewRefundProof(attempt),
-                                      icon: const Icon(Icons.receipt_long_outlined),
-                                      label: const Text('Lihat bukti refund'),
-                                    ),
-                                  )
-                                else
-                                  const Text('Bukti refund belum tersedia.'),
+                                if ((attempt.referensiGateway ?? '').isNotEmpty)
+                                  _line('Referensi gateway', attempt.referensiGateway!),
+                                if ((attempt.catatan ?? '').isNotEmpty)
+                                  _line('Catatan', attempt.catatan!),
                               ],
                             ),
                           ),
